@@ -109,8 +109,7 @@ locals {
   # per-stack default variable, since a module call pins one ingress_stack for
   # the life of the install and the universal override already covers pointing
   # at a different image path if the scopes image ever moves these.
-  # The agent clones repos under $HOME/.np: /home/agent in the -nonroot image
-  # variants (Dockerfile.nonroot), /root in the others.
+  # The agent clones under $HOME/.np: /home/agent on -nonroot images, /root otherwise.
   np_basepath = coalesce(var.agent_np_basepath, strcontains(var.image_tag, "nonroot") ? "/home/agent/.np" : "/root/.np")
 
   ingress_stack_templates = {

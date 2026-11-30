@@ -1,8 +1,7 @@
 mock_provider "nullplatform" {}
 mock_provider "external" {}
 
-# repo_path must match the agent image's $HOME/.np (module.agent.np_basepath).
-# The render is mocked (no gomplate in CI), so these check the REPO_PATH it gets.
+# The render is mocked (no gomplate in CI), so these check the command it runs.
 override_data {
   target = data.external.notification_channel
   values = {
@@ -25,7 +24,18 @@ run "default_repo_path_is_unchanged" {
   command = plan
 
   assert {
-    condition     = strcontains(data.external.notification_channel.program[2], "REPO_PATH='/root/.np/nullplatform/scopes'")
+    condition     = nonsensitive(data.external.notification_channel.program[2]) == <<-EOT
+      template_b64="${base64encode(file("tests/fixtures/scope/specs/notification-channel.json.tpl"))}"
+      processed_json=$(echo "$template_b64" | base64 -d | \
+      NRN='organization=1:account=2' \
+      NP_API_KEY='' \
+      REPO_PATH='/root/.np/nullplatform/scopes' \
+      SERVICE_PATH='scope' \
+      SERVICE_SLUG='dummy-scope' \
+      SERVICE_SPECIFICATION_ID='dummy-specification-id' \
+      gomplate)
+      printf '%s\n' "$processed_json" | jq -c '{json: tojson}'
+    EOT
     error_message = "Without repo_path the render must keep the /root/.np default"
   }
 }
@@ -38,7 +48,18 @@ run "root_agent_repo_path" {
   }
 
   assert {
-    condition     = strcontains(data.external.notification_channel.program[2], "REPO_PATH='/root/.np/nullplatform/scopes'")
+    condition     = nonsensitive(data.external.notification_channel.program[2]) == <<-EOT
+      template_b64="${base64encode(file("tests/fixtures/scope/specs/notification-channel.json.tpl"))}"
+      processed_json=$(echo "$template_b64" | base64 -d | \
+      NRN='organization=1:account=2' \
+      NP_API_KEY='' \
+      REPO_PATH='/root/.np/nullplatform/scopes' \
+      SERVICE_PATH='scope' \
+      SERVICE_SLUG='dummy-scope' \
+      SERVICE_SPECIFICATION_ID='dummy-specification-id' \
+      gomplate)
+      printf '%s\n' "$processed_json" | jq -c '{json: tojson}'
+    EOT
     error_message = "A root agent's repo_path must reach the render"
   }
 }
@@ -51,7 +72,18 @@ run "nonroot_agent_repo_path" {
   }
 
   assert {
-    condition     = strcontains(data.external.notification_channel.program[2], "REPO_PATH='/home/agent/.np/nullplatform/scopes'")
+    condition     = nonsensitive(data.external.notification_channel.program[2]) == <<-EOT
+      template_b64="${base64encode(file("tests/fixtures/scope/specs/notification-channel.json.tpl"))}"
+      processed_json=$(echo "$template_b64" | base64 -d | \
+      NRN='organization=1:account=2' \
+      NP_API_KEY='' \
+      REPO_PATH='/home/agent/.np/nullplatform/scopes' \
+      SERVICE_PATH='scope' \
+      SERVICE_SLUG='dummy-scope' \
+      SERVICE_SPECIFICATION_ID='dummy-specification-id' \
+      gomplate)
+      printf '%s\n' "$processed_json" | jq -c '{json: tojson}'
+    EOT
     error_message = "A nonroot agent's repo_path must reach the render"
   }
 }

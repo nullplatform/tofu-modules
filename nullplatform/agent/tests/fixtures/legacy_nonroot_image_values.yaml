@@ -1,0 +1,75 @@
+args:
+  
+- "--tags=$(TAGS)"
+  
+- "--apikey=$(NP_API_KEY)"
+  
+- "--runtime=host"
+  
+- "--command-executor-env=NP_API_KEY=$(NP_API_KEY)"
+  
+- "--command-executor-debug"
+  
+- "--webserver-enabled"
+  
+- "--command-executor-git-command-repos=$(AGENT_REPO)"
+  
+
+  
+serviceAccount:
+  create: true
+  automount: true
+  
+  name: "nullplatform-agent"
+  
+  
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/agent"
+  
+  
+
+configuration:
+  values:
+  
+    AGENT_REPO: ""
+  
+    AWS_IAM_ROLE_ARN: "arn:aws:iam::123456789012:role/agent"
+  
+    BLUE_GREEN_INGRESS_PATH: "/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/blue-green-httproute.yaml.tpl"
+  
+    CLUSTER_NAME: "test-cluster"
+  
+    DNS_TYPE: ""
+  
+    DOMAIN: ""
+  
+    IMAGE_PULL_SECRETS: ""
+  
+    IMAGE_TAG: "aws-0.15.1-nonroot"
+  
+    INITIAL_INGRESS_PATH: "/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/initial-httproute.yaml.tpl"
+  
+    K8S_NAMESPACE: "nullplatform"
+  
+    NP_API_KEY: "test-api-key"
+  
+    PRIVATE_GATEWAY_NAME: "gateway-private"
+  
+    PUBLIC_GATEWAY_NAME: "gateway-public"
+  
+    SERVICE_TEMPLATE: "/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/service.yaml.tpl"
+  
+    TAGS: "dimension:prod"
+  
+    TRAFFIC_CONTAINER_IMAGE: "public.ecr.aws/nullplatform/k8s-traffic-manager:1.8.0"
+  
+    USE_ACCOUNT_SLUG: ""
+  
+
+image:
+  tag: "aws-0.15.1-nonroot"
+  
+
+  
+
+

@@ -1,6 +1,5 @@
 mock_provider "nullplatform" {}
 
-# base_clone_path must match the agent image's $HOME/.np (module.agent.np_basepath).
 variables {
   nrn                          = "organization=1:account=2"
   tags_selectors               = { environment = "test" }

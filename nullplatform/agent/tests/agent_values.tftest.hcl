@@ -399,8 +399,7 @@ run "ingress_stack_defaults_to_istio_and_derives_the_worker_gateway_api_template
   }
 }
 
-# Legacy flow: the scopes repo lands under the agent's $HOME/.np, which
-# depends on the image variant image_tag picks (0.9.2 here is a root image).
+# 0.9.2 is a root image, so the legacy flow clones under /root/.np.
 run "ingress_stack_defaults_to_istio_and_derives_the_legacy_gateway_api_template_paths" {
   command = plan
 
@@ -409,14 +408,7 @@ run "ingress_stack_defaults_to_istio_and_derives_the_legacy_gateway_api_template
   }
 
   assert {
-    condition = alltrue([
-      for key, want in {
-        SERVICE_TEMPLATE        = "/root/.np/nullplatform/scopes/k8s/deployment/templates/istio/service.yaml.tpl"
-        INITIAL_INGRESS_PATH    = "/root/.np/nullplatform/scopes/k8s/deployment/templates/istio/initial-httproute.yaml.tpl"
-        BLUE_GREEN_INGRESS_PATH = "/root/.np/nullplatform/scopes/k8s/deployment/templates/istio/blue-green-httproute.yaml.tpl"
-      } :
-      strcontains(helm_release.agent.values[0], "\n    ${key}: \"${want}\"")
-    ])
+    condition     = helm_release.agent.values[0] == file("tests/fixtures/legacy_root_image_values.yaml")
     error_message = "with a root agent image, the legacy istio templates must live under /root/.np"
   }
 
@@ -435,14 +427,7 @@ run "legacy_template_paths_follow_a_nonroot_image" {
   }
 
   assert {
-    condition = alltrue([
-      for key, want in {
-        SERVICE_TEMPLATE        = "/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/service.yaml.tpl"
-        INITIAL_INGRESS_PATH    = "/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/initial-httproute.yaml.tpl"
-        BLUE_GREEN_INGRESS_PATH = "/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/blue-green-httproute.yaml.tpl"
-      } :
-      strcontains(helm_release.agent.values[0], "\n    ${key}: \"${want}\"")
-    ])
+    condition     = helm_release.agent.values[0] == file("tests/fixtures/legacy_nonroot_image_values.yaml")
     error_message = "with a -nonroot agent image, the legacy istio templates must live under /home/agent/.np"
   }
 
@@ -462,7 +447,7 @@ run "agent_np_basepath_overrides_the_derived_one" {
   }
 
   assert {
-    condition     = strcontains(helm_release.agent.values[0], "\n    SERVICE_TEMPLATE: \"/home/agent/.np/nullplatform/scopes/k8s/deployment/templates/istio/service.yaml.tpl\"")
+    condition     = helm_release.agent.values[0] == file("tests/fixtures/legacy_np_basepath_override_values.yaml")
     error_message = "an explicit agent_np_basepath must win over the one image_tag derives"
   }
 }

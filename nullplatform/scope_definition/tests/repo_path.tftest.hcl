@@ -1,6 +1,5 @@
 mock_provider "nullplatform" {}
 
-# repo_path must match the agent image's $HOME/.np (module.agent.np_basepath).
 variables {
   nrn              = "organization=1:account=2"
   np_api_key       = "test"
