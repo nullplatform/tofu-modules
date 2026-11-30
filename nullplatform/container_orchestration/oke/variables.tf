@@ -99,7 +99,6 @@ variable "service_to_service_name_pattern" {
   }
 }
 
-
 variable "naming_strategy" {
   description = "How Kubernetes object names are built: 'ids' (e.g. d-123456-789012), 'qualified' (application and scope slugs) or 'custom' (the naming patterns). Existing objects are never renamed. Defaults to 'qualified'"
   type        = string

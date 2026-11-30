@@ -148,7 +148,6 @@ variable "service_to_service_name_pattern" {
   }
 }
 
-
 variable "memory_cpu_ratio" {
   description = "Amount of MiB of ram per CPU. Default value is 2048, it means 1 core for every 2 GiB of RAM"
   type        = string

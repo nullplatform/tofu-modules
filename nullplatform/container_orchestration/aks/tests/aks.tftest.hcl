@@ -604,7 +604,23 @@ run "service_to_service_absent_by_default" {
   command = plan
 
   assert {
-    condition     = !strcontains(nullplatform_provider_config.aks_config.attributes, "service_to_service")
+    condition = nullplatform_provider_config.aks_config.attributes == jsonencode({
+      cluster = {
+        id             = "my-aks-cluster"
+        namespace      = "nullplatform"
+        resource_group = "my-aks-resource-group"
+      }
+      gateway = {
+        namespace   = "istio-ingress"
+        public_name = "istio-ingress"
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
     error_message = "gateway.service_to_service should not be sent when no service_to_service_* variable is set"
   }
 }
@@ -617,10 +633,27 @@ run "service_to_service_enabled_sends_spec_defaults" {
   }
 
   assert {
-    condition = jsondecode(nullplatform_provider_config.aks_config.attributes).gateway.service_to_service == {
-      enabled = true
-      mode    = "shared"
-    }
+    condition = nullplatform_provider_config.aks_config.attributes == jsonencode({
+      cluster = {
+        id             = "my-aks-cluster"
+        namespace      = "nullplatform"
+        resource_group = "my-aks-resource-group"
+      }
+      gateway = {
+        namespace   = "istio-ingress"
+        public_name = "istio-ingress"
+        service_to_service = {
+          enabled = true
+          mode    = "shared"
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
     error_message = "gateway.service_to_service should carry enabled and the spec's default mode, as the API stores it"
   }
 }
@@ -638,14 +671,31 @@ run "service_to_service_all_settings" {
   }
 
   assert {
-    condition = jsondecode(nullplatform_provider_config.aks_config.attributes).gateway.service_to_service == {
-      enabled         = true
-      mode            = "dedicated"
-      gateway_name    = "gateway-in-cluster"
-      listener_prefix = "in-cluster-"
-      cluster_domain  = "cluster.local"
-      name_pattern    = "{.application.slug}-{.scope.slug}"
-    }
+    condition = nullplatform_provider_config.aks_config.attributes == jsonencode({
+      cluster = {
+        id             = "my-aks-cluster"
+        namespace      = "nullplatform"
+        resource_group = "my-aks-resource-group"
+      }
+      gateway = {
+        namespace   = "istio-ingress"
+        public_name = "istio-ingress"
+        service_to_service = {
+          cluster_domain  = "cluster.local"
+          enabled         = true
+          gateway_name    = "gateway-in-cluster"
+          listener_prefix = "in-cluster-"
+          mode            = "dedicated"
+          name_pattern    = "{.application.slug}-{.scope.slug}"
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
     error_message = "gateway.service_to_service should carry every set field, with enabled as a boolean"
   }
 }
@@ -658,7 +708,27 @@ run "service_to_service_disabled_is_sent" {
   }
 
   assert {
-    condition     = jsondecode(nullplatform_provider_config.aks_config.attributes).gateway.service_to_service.enabled == false
+    condition = nullplatform_provider_config.aks_config.attributes == jsonencode({
+      cluster = {
+        id             = "my-aks-cluster"
+        namespace      = "nullplatform"
+        resource_group = "my-aks-resource-group"
+      }
+      gateway = {
+        namespace   = "istio-ingress"
+        public_name = "istio-ingress"
+        service_to_service = {
+          enabled = false
+          mode    = "shared"
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
     error_message = "an explicit false should be sent, to turn the feature off over an inherited provider"
   }
 }
