@@ -462,13 +462,8 @@ run "in_cluster_gateway_disabled_by_default" {
   command = plan
 
   assert {
-    condition     = strcontains(output.rendered_values, "inCluster:\n    enabled: false\n    mode: \"shared\"\n    ports: [80]\n    hostname: \"*.svc.cluster.local\"\n    dedicated:\n      hostname: \"\"")
-    error_message = "gateway.inCluster should default to disabled, shared, [80], *.svc.cluster.local, empty dedicated hostname"
-  }
-
-  assert {
-    condition     = yamldecode(output.rendered_values).gateway.internal.name == "gateway-private"
-    error_message = "the private gateway name must stay gateway-private"
+    condition     = output.rendered_values == file("tests/fixtures/in_cluster_gateway_disabled_values.yaml")
+    error_message = "gateway.inCluster should default to disabled, shared, [80], *.svc.cluster.local, empty dedicated hostname, with no dedicated sizing"
   }
 }
 
@@ -555,15 +550,6 @@ run "in_cluster_gateway_shared_requires_hostname" {
   }
 
   expect_failures = [var.gateway_in_cluster_hostname]
-}
-
-run "in_cluster_gateway_dedicated_sizing_omitted_by_default" {
-  command = plan
-
-  assert {
-    condition     = !contains(keys(yamldecode(output.rendered_values).gateway.inCluster.dedicated), "resources") && !contains(keys(yamldecode(output.rendered_values).gateway.inCluster.dedicated), "autoscaling")
-    error_message = "dedicated resources and autoscaling must not be sent unless set"
-  }
 }
 
 run "in_cluster_gateway_dedicated_sizing" {
