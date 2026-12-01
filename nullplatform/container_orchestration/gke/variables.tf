@@ -87,13 +87,13 @@ variable "additional_private_gateways" {
 }
 
 variable "service_to_service_enabled" {
-  description = "Create a stable in-cluster name per scope ({app}-{scope}.{namespace}.svc.cluster.local), routed through an Istio gateway. Needs the in-cluster gateway of the base chart. Sent as false when null and another service_to_service_* is set, like the API would store it"
+  description = "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default"
   type        = bool
   default     = null
 }
 
 variable "service_to_service_mode" {
-  description = "'shared' (in-cluster listeners on the private gateway) or 'dedicated' (gateway-in-cluster). Must match the base chart's gateway.inCluster.mode. Sent as 'shared' when unset and another service_to_service_* is set"
+  description = "'shared' receives the requests on the private gateway, no extra pods. 'dedicated' uses a separate gateway reachable only from inside the cluster, and also accepts the short URL (my-app-my-scope.nullplatform). Must match how the gateway was installed in the cluster. Defaults to 'shared'"
   type        = string
   default     = ""
   validation {
@@ -103,7 +103,7 @@ variable "service_to_service_mode" {
 }
 
 variable "service_to_service_gateway_name" {
-  description = "Gateway the in-cluster routes attach to. The scope defaults it to the private gateway in 'shared' mode and to gateway-in-cluster in 'dedicated' mode"
+  description = "Gateway that receives the requests. Empty uses the default: the private gateway in 'shared' mode, gateway-in-cluster in 'dedicated' mode"
   type        = string
   default     = ""
   validation {
@@ -113,7 +113,7 @@ variable "service_to_service_gateway_name" {
 }
 
 variable "service_to_service_listener_prefix" {
-  description = "Prefix of the gateway listener per port ('<prefix><port>'). The scope defaults it to 'in-cluster-'"
+  description = "The gateway has one listener per port, named '<prefix><port>'. Empty uses the default 'in-cluster-'"
   type        = string
   default     = ""
   validation {
@@ -123,7 +123,7 @@ variable "service_to_service_listener_prefix" {
 }
 
 variable "service_to_service_cluster_domain" {
-  description = "DNS domain of the cluster. The scope defaults it to 'cluster.local'"
+  description = "DNS domain of the cluster. Empty uses 'cluster.local'"
   type        = string
   default     = ""
   validation {
@@ -133,7 +133,7 @@ variable "service_to_service_cluster_domain" {
 }
 
 variable "service_to_service_name_pattern" {
-  description = "Pattern of the stable name, with the resource naming engine (63 characters, no id appended). The scope defaults it to {.application.slug}-{.scope.slug}. A name is kept once created"
+  description = "Name the URL starts with, up to 63 characters. Empty uses {.application.slug}-{.scope.slug}. A scope keeps its name once created"
   type        = string
   default     = ""
   validation {
