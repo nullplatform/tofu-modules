@@ -80,6 +80,7 @@ resource "example_resource" "this" {
 - Destroying the configuration removes the place. A new value, agent or version does not: the place is updated where it is.
 - A form's values can also be written with `nullplatform_provider_config`, which has state and a destroy: leave that form's group out here and this module configures the rest of the place.
 - The package must be installed first, with what its manifest creates on install: `package_installation` with `apply_manifest = true`. Make this module depend on it.
+- Give `package_version` the value the installation is given (one variable both read), not `module.package_installation.installed_version`: the provider learns an installation's new version one refresh after it moves, so a place fed from that output is configured again only on the next apply.
 
 <!-- BEGIN_TF_DOCS -->
 <!-- END_TF_DOCS -->
