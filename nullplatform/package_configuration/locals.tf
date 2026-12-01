@@ -23,23 +23,24 @@ locals {
   )
 
   flags = concat(
-    ["--nrn \"$NP_PACKAGE_NRN\"", "--slug \"$NP_PACKAGE_SLUG\"", "--values \"$NP_PACKAGE_VALUES\""],
+    ["--nrn \"$NP_PACKAGE_NRN\"", "--values \"$NP_PACKAGE_VALUES\""],
     local.dimensions == "" ? [] : ["--dimensions \"$NP_PACKAGE_DIMENSIONS\""],
     local.agent == "" ? [] : ["--agent \"$NP_PACKAGE_AGENT\""],
     local.hook_flags,
     [for name in sort(keys(var.imports)) : "--import ${name}=${var.imports[name]}"],
   )
 
-  command = "\"$NP_PACKAGE_BIN\" package configure ${join(" ", local.flags)}"
+  # The package is named after the command, as a person types it.
+  command = "\"$NP_PACKAGE_BIN\" package configure \"$NP_PACKAGE_SLUG\" ${join(" ", local.flags)}"
 
   # Removing the place needs only what names it.
   remove_flags = concat(
-    ["--nrn \"$NP_PACKAGE_NRN\"", "--slug \"$NP_PACKAGE_SLUG\""],
+    ["--nrn \"$NP_PACKAGE_NRN\""],
     local.dimensions == "" ? [] : ["--dimensions \"$NP_PACKAGE_DIMENSIONS\""],
     local.hook_flags,
   )
 
-  remove_command = "\"$NP_PACKAGE_BIN\" package unconfigure ${join(" ", local.remove_flags)}"
+  remove_command = "\"$NP_PACKAGE_BIN\" package unconfigure \"$NP_PACKAGE_SLUG\" ${join(" ", local.remove_flags)}"
 
   remove_environment = {
     NP_PACKAGE_BIN        = var.np_bin
@@ -61,7 +62,7 @@ locals {
 
   # The key, when one was given, reaches `np` through the environment and
   # never as an argument: it is read from what the data source writes on stdin.
-  record_script = "key=$(sed -n 's/.*\"api_key\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -n \"$key\" ]; then export NP_API_KEY=\"$key\"; fi; exec \"$4\" package status --nrn \"$1\" --slug \"$2\" --format json --query \"$3\""
+  record_script = "key=$(sed -n 's/.*\"api_key\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -n \"$key\" ]; then export NP_API_KEY=\"$key\"; fi; exec \"$4\" package status \"$2\" --nrn \"$1\" --format json --query \"$3\""
 
   record = var.read_record ? data.external.record[0].result : null
 }

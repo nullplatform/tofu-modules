@@ -17,7 +17,7 @@ locals {
   )
 
   manifest_command = join(" ", concat(
-    ["\"$NP_PACKAGE_BIN\" package install --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --version \"$NP_PACKAGE_VERSION\""],
+    ["\"$NP_PACKAGE_BIN\" package install \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --version \"$NP_PACKAGE_VERSION\""],
     local.manifest_hook_flags,
     [for name in sort(keys(var.manifest_imports)) : "--import ${name}=${var.manifest_imports[name]}"],
   ))
@@ -25,7 +25,7 @@ locals {
   # Removing what the manifest created leaves the installation itself to the
   # resource that made it.
   manifest_remove_command = join(" ", concat(
-    ["\"$NP_PACKAGE_BIN\" package uninstall --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --keep-installation"],
+    ["\"$NP_PACKAGE_BIN\" package uninstall \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --keep-installation"],
     local.manifest_hook_flags,
   ))
 

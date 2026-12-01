@@ -26,7 +26,7 @@ run "configures_the_place_for_its_agent" {
   }
 
   assert {
-    condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --values \"$NP_PACKAGE_VALUES\" --dimensions \"$NP_PACKAGE_DIMENSIONS\" --agent \"$NP_PACKAGE_AGENT\""
+    condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --values \"$NP_PACKAGE_VALUES\" --dimensions \"$NP_PACKAGE_DIMENSIONS\" --agent \"$NP_PACKAGE_AGENT\""
     error_message = "The command must name the place, the agent and the values, each taken from the environment"
   }
 
@@ -73,7 +73,7 @@ run "a_place_with_no_dimensions_and_no_agent" {
   command = plan
 
   assert {
-    condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --values \"$NP_PACKAGE_VALUES\""
+    condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --values \"$NP_PACKAGE_VALUES\""
     error_message = "With no dimensions and no agent the command must give neither flag, so no channel is created"
   }
 
@@ -159,7 +159,7 @@ run "the_packages_tasks_can_be_left_out" {
   }
 
   assert {
-    condition     = local.remove_command == "\"$NP_PACKAGE_BIN\" package unconfigure --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --dimensions \"$NP_PACKAGE_DIMENSIONS\" --no-hooks"
+    condition     = local.remove_command == "\"$NP_PACKAGE_BIN\" package unconfigure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --dimensions \"$NP_PACKAGE_DIMENSIONS\" --no-hooks"
     error_message = "Removing the place must leave the same components alone"
   }
 }
@@ -194,7 +194,7 @@ run "destroying_it_removes_the_place" {
   }
 
   assert {
-    condition     = terraform_data.place.input.command == "\"$NP_PACKAGE_BIN\" package unconfigure --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --dimensions \"$NP_PACKAGE_DIMENSIONS\""
+    condition     = terraform_data.place.input.command == "\"$NP_PACKAGE_BIN\" package unconfigure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --dimensions \"$NP_PACKAGE_DIMENSIONS\""
     error_message = "The place must keep the command that removes it, naming only the place"
   }
 
@@ -213,7 +213,7 @@ run "a_place_with_no_dimensions_is_removed_by_its_nrn" {
   command = plan
 
   assert {
-    condition     = local.remove_command == "\"$NP_PACKAGE_BIN\" package unconfigure --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\""
+    condition     = local.remove_command == "\"$NP_PACKAGE_BIN\" package unconfigure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\""
     error_message = "With no dimensions the place is everything under the nrn"
   }
 }
@@ -294,12 +294,12 @@ run "the_record_is_read_back_for_this_place" {
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package configure --nrn organization=1:account=2 --slug dummy-package --values {\"domain\":\"example.com\"} --dimensions environment=production --agent cluster=dummy-cluster")
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package configure dummy-package --nrn organization=1:account=2 --values {\"domain\":\"example.com\"} --dimensions environment=production --agent cluster=dummy-cluster")
     error_message = "The command must have run once, with the place, its agent and its values"
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package status --nrn organization=1:account=2 --slug dummy-package --format json --query")
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package status dummy-package --nrn organization=1:account=2 --format json --query")
     error_message = "The record must have been asked for after the command ran"
   }
 }
@@ -337,12 +337,12 @@ run "another_place_removes_the_one_before" {
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package unconfigure --nrn organization=1:account=2 --slug dummy-package --dimensions environment=production")
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package unconfigure dummy-package --nrn organization=1:account=2 --dimensions environment=production")
     error_message = "Leaving a place must remove it, named by its nrn and dimensions only"
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package configure --nrn organization=1:account=2 --slug dummy-package --values {\"domain\":\"new.example.com\"} --dimensions environment=staging")
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package configure dummy-package --nrn organization=1:account=2 --values {\"domain\":\"new.example.com\"} --dimensions environment=staging")
     error_message = "The new place must be configured"
   }
 }

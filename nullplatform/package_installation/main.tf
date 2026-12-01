@@ -44,9 +44,10 @@ data "nullplatform_service_specification" "this" {
 ################################################################################
 # What the manifest creates on install
 #
-# A package's manifest may mark components "on": "install": what an
-# organization needs once, such as a scope type. Each is made by its kind's
-# API or by a task the package brings. The installation above does not create
+# A package's manifest may mark components "phase": "install": what an
+# organization needs once, such as a scope type, each made by its resource
+# type's API. Its install hooks run the package's own tasks before and after
+# them. The installation above does not create
 # them, and no provider resource runs a manifest, so this is `np package
 # install` for the installation just made, a local-exec as the NRN settings of
 # scope_package_installation are. The command finds the installation at nrn,

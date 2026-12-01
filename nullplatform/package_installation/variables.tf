@@ -28,7 +28,7 @@ variable "visible_to" {
 # What the package's manifest creates on install
 ################################################################################
 variable "apply_manifest" {
-  description = "Also create what the package's manifest marks \"on\": \"install\", such as a scope type or the form of the package's values, by running `np package install` for this installation. Off by default: a package whose manifest marks nothing needs only the installation. The machine running the apply needs `np` and credentials, and `mise` when the package brings tasks of its own. Destroying the module then also removes what the manifest created."
+  description = "Also create what the package's manifest marks \"phase\": \"install\", such as a scope type, and run its install hooks, by running `np package install` for this installation. Off by default: a package whose manifest marks nothing needs only the installation. The machine running the apply needs `np` and credentials, and `mise` when the package brings tasks of its own. Destroying the module then also removes what the manifest created."
   type        = bool
   default     = false
 }

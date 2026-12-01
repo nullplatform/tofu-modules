@@ -7,8 +7,9 @@
 # values there.
 #
 # What it creates is written in the package's own manifest: the components
-# marked "on": "configure", such as the values and the channel to the agent,
-# each made by its kind's API or by a task of the package. So this module knows
+# marked "phase": "configure", such as the values and the channel to the agent,
+# each made by its resource type's API, and the tasks of its configure hooks,
+# the package's own. So this module knows
 # no kind of package. It runs the command that reads that manifest, `np package
 # configure`, the same one a person runs.
 #

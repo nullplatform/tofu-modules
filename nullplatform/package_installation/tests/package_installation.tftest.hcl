@@ -154,7 +154,7 @@ run "the_manifest_is_applied_for_the_installed_version" {
   }
 
   assert {
-    condition     = local.manifest_command == "\"$NP_PACKAGE_BIN\" package install --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --version \"$NP_PACKAGE_VERSION\""
+    condition     = local.manifest_command == "\"$NP_PACKAGE_BIN\" package install \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --version \"$NP_PACKAGE_VERSION\""
     error_message = "The command must install the same package at the same NRN and version as the installation, with the package's own tasks and no directory"
   }
 
@@ -188,7 +188,7 @@ run "the_manifest_step_takes_imports_and_the_package_directory" {
   }
 
   assert {
-    condition     = local.manifest_command == "\"$NP_PACKAGE_BIN\" package install --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --version \"$NP_PACKAGE_VERSION\" --dir \"$NP_PACKAGE_DIR\" --import configuration=dummy-specification-id --import scope-type=812"
+    condition     = local.manifest_command == "\"$NP_PACKAGE_BIN\" package install \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --version \"$NP_PACKAGE_VERSION\" --dir \"$NP_PACKAGE_DIR\" --import configuration=dummy-specification-id --import scope-type=812"
     error_message = "With package_dir the package is read from there, and each import is passed as --import name=id in name order"
   }
 
@@ -232,12 +232,12 @@ run "installing_runs_the_manifest_once" {
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package install --nrn organization=1:account=2 --slug dummy-package --version 1.2.3")
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package install dummy-package --nrn organization=1:account=2 --version 1.2.3")
     error_message = "Installing must run the manifest for the installed version"
   }
 
   assert {
-    condition     = terraform_data.installed[0].input.command == "\"$NP_PACKAGE_BIN\" package uninstall --nrn \"$NP_PACKAGE_NRN\" --slug \"$NP_PACKAGE_SLUG\" --keep-installation"
+    condition     = terraform_data.installed[0].input.command == "\"$NP_PACKAGE_BIN\" package uninstall \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --keep-installation"
     error_message = "What installing created must keep the command that removes it, which leaves the installation to its own resource"
   }
 }
@@ -270,7 +270,7 @@ run "another_version_runs_the_manifest_again_and_removes_nothing" {
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package install --nrn organization=1:account=2 --slug dummy-package --version 1.3.0")
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package install dummy-package --nrn organization=1:account=2 --version 1.3.0")
     error_message = "A new version must run the manifest again for it"
   }
 
