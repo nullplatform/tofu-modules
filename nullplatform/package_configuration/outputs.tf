@@ -12,12 +12,6 @@ output "dimensions" {
   description = "Dimensions of the place configured."
   value       = var.dimensions
 }
-
-output "agent" {
-  description = "Tags of the agent that serves the place."
-  value       = var.agent
-}
-
 output "status" {
   description = "How configuring the place ended, as its configuration records it: active or failed. Null with read_record off."
   value       = try(local.record.status, null)

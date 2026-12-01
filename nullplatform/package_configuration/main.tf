@@ -3,7 +3,7 @@
 #
 # A package is installed once in an organization and configured once per
 # place: an NRN and, usually, dimensions (environment = production). A
-# configuration names the agent that serves the place and gives the package's
+# configuration gives the package's
 # values there.
 #
 # What it creates is written in the package's own manifest: the components
@@ -13,8 +13,9 @@
 # no kind of package. It runs the command that reads that manifest, `np package
 # configure`, the same one a person runs.
 #
-# Two places that share a cluster and its agent are two calls with the same
-# `agent` (a for_each): each gets its own values and its own channel.
+# Two places are two calls (a for_each): each gets its own values, and its own
+# channel when the package brings one. Which agent serves a place is one of the
+# package's own values, as its manifest names it.
 #
 # No provider resource runs a package's manifest, so this is a local-exec, as
 # the NRN settings of scope_package_installation are. It follows that:
@@ -32,7 +33,7 @@
 ################################################################################
 
 # The place itself: what names it, and what removes it. Changing what the
-# package gets there (values, agent, version) does not replace it, so the
+# package gets there (values, version) does not replace it, so the
 # place is never removed and made again for a new value.
 resource "terraform_data" "place" {
   triggers_replace = {
@@ -61,7 +62,6 @@ resource "terraform_data" "this" {
   triggers_replace = {
     place           = terraform_data.place.id
     package_version = var.package_version
-    agent           = var.agent
     values          = var.values
     imports         = var.imports
     package_dir     = var.package_dir

@@ -2,7 +2,7 @@
 
 ## Description
 
-Configures an installed nullplatform package for one place: the agent that serves it there and the package's values
+Configures an installed nullplatform package for one place: the package's values there
 
 ## Architecture
 
@@ -11,11 +11,11 @@ A package is installed once in an organization (`package_installation`) and conf
 ## Features
 
 - Configures a package for an NRN and its dimensions with one call per place
-- Names the agent that serves the place by its tags; two places on one cluster give the same tags and each gets its own values and channel
+- Takes everything the place gives as the package's own values, as its manifest names them. A package with a worker asks for the tags of the agent that serves the place among them (for instance `channel = { selector = { cluster = "your-cluster" } }`); the module has no input of its own for it
 - Passes the package's values as one JSON document with their types, one group per form the package brings
 - Uses components that already exist instead of creating them, by name (`imports`)
 - Runs the package's own tasks from the package's own source, which the version pins and the command fetches: `mise` and `git` with read access to that repository on the machine running the apply, and no Docker (`run_hooks = false` leaves them out)
-- Runs again when the agent, the values or the installed version change, without removing the place
+- Runs again when the values or the installed version change, without removing the place
 - Removes the place on destroy: what configuring created there is removed, what it only used is left
 - Gives what the place's configuration records as outputs: `status`, `version`, `resources` (each with its id and ref) and `outputs` (what the package's tasks answered)
 
@@ -28,12 +28,13 @@ module "package_configuration" {
   nrn          = "your-nrn"
   package_slug = "your-package-slug"
   dimensions   = { environment = "production" }
-  agent        = { cluster = "your-cluster" }
 
-  # one group per form the package brings, each laid out as its form is
+  # everything the place gives is one of the package's values, as its manifest names them:
+  # a group per form, and the tags of the agent that serves the place when it has a worker
   values = {
     scope     = { networking = { domain_name = "example.com" } }
     placement = { cluster = { namespace = "apps" } }
+    channel   = { selector = { cluster = "your-cluster" } }
   }
 }
 ```
@@ -48,7 +49,6 @@ module "package_configuration" {
   nrn          = "your-nrn"
   package_slug = "your-package-slug"
   dimensions   = { environment = each.key }
-  agent        = { cluster = "your-cluster" }
   values       = { scope = { networking = { domain_name = each.value } } }
 }
 ```
@@ -77,7 +77,7 @@ resource "example_resource" "this" {
 - The machine running the apply needs `np`, a version that has `package configure` and `package unconfigure`, and credentials: `NP_API_KEY` in its environment or `np_api_key`. A package that brings tasks of its own also needs `mise`, which installs the tools those tasks declare; the tasks run as whoever runs the apply, with their cloud credentials and kubectl context, and `git` with read access to the package's repository: its tasks run the source the version pins.
 - What the command creates is not in the state. The place's configuration records it, and this module's outputs read it from there, on every plan too: `read_record = false` turns that off where `np` is not available at plan time.
 - Use a package's outputs like any module's: `module.package_configuration.outputs["<name>"]`.
-- Destroying the configuration removes the place. A new value, agent or version does not: the place is updated where it is.
+- Destroying the configuration removes the place. A new value or version does not: the place is updated where it is.
 - A form's values can also be written with `nullplatform_provider_config`, which has state and a destroy: leave that form's group out here and this module configures the rest of the place.
 - The package must be installed first, with what its manifest creates on install: `package_installation` with `apply_manifest = true`. Make this module depend on it.
 - Give `package_version` the value the installation is given (one variable both read), not `module.package_installation.installed_version`: the provider learns an installation's new version one refresh after it moves, so a place fed from that output is configured again only on the next apply.

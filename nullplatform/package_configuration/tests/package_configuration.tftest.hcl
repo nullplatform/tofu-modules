@@ -16,18 +16,17 @@ run "the_stand_in_starts_with_an_empty_log" {
   }
 }
 
-run "configures_the_place_for_its_agent" {
+run "configures_the_place_with_its_values" {
   command = plan
 
   variables {
     dimensions = { environment = "development" }
-    agent      = { cluster = "dummy-cluster" }
     values     = { domain = "dev.example.com", replicas = 2 }
   }
 
   assert {
-    condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --values \"$NP_PACKAGE_VALUES\" --dimensions \"$NP_PACKAGE_DIMENSIONS\" --agent \"$NP_PACKAGE_AGENT\""
-    error_message = "The command must name the place, the agent and the values, each taken from the environment"
+    condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --values \"$NP_PACKAGE_VALUES\" --dimensions \"$NP_PACKAGE_DIMENSIONS\""
+    error_message = "The command must name the place and the values, each taken from the environment"
   }
 
   assert {
@@ -36,8 +35,8 @@ run "configures_the_place_for_its_agent" {
   }
 
   assert {
-    condition     = local.environment.NP_PACKAGE_DIMENSIONS == "environment=development" && local.environment.NP_PACKAGE_AGENT == "cluster=dummy-cluster"
-    error_message = "Dimensions and agent tags must be written as key=value"
+    condition     = local.environment.NP_PACKAGE_DIMENSIONS == "environment=development"
+    error_message = "Dimensions must be written as key=value"
   }
 
   assert {
@@ -69,12 +68,12 @@ run "values_are_a_group_per_form_nested_as_the_form_is" {
   }
 }
 
-run "a_place_with_no_dimensions_and_no_agent" {
+run "a_place_with_no_dimensions" {
   command = plan
 
   assert {
     condition     = local.command == "\"$NP_PACKAGE_BIN\" package configure \"$NP_PACKAGE_SLUG\" --nrn \"$NP_PACKAGE_NRN\" --values \"$NP_PACKAGE_VALUES\""
-    error_message = "With no dimensions and no agent the command must give neither flag, so no channel is created"
+    error_message = "With no dimensions the command must give no flag for them"
   }
 
   assert {
@@ -88,17 +87,11 @@ run "pairs_are_joined_in_a_stable_order" {
 
   variables {
     dimensions = { environment = "production", country = "dummy-country" }
-    agent      = { region = "dummy-region", cluster = "dummy-cluster" }
   }
 
   assert {
     condition     = local.environment.NP_PACKAGE_DIMENSIONS == "country=dummy-country,environment=production"
     error_message = "Dimensions must be joined by commas in key order, so the same place always reads the same"
-  }
-
-  assert {
-    condition     = local.environment.NP_PACKAGE_AGENT == "cluster=dummy-cluster,region=dummy-region"
-    error_message = "Agent tags must be joined by commas in key order"
   }
 }
 
@@ -189,7 +182,6 @@ run "destroying_it_removes_the_place" {
 
   variables {
     dimensions = { environment = "production", country = "dummy-country" }
-    agent      = { cluster = "dummy-cluster" }
     values     = { domain = "example.com" }
   }
 
@@ -204,8 +196,8 @@ run "destroying_it_removes_the_place" {
   }
 
   assert {
-    condition     = !strcontains(terraform_data.place.input.command, "example.com") && !strcontains(terraform_data.place.input.command, "--agent")
-    error_message = "Removing a place takes neither its values nor its agent"
+    condition     = !strcontains(terraform_data.place.input.command, "example.com")
+    error_message = "Removing a place does not take its values"
   }
 }
 
@@ -225,14 +217,13 @@ run "a_change_of_what_was_given_runs_it_again_and_keeps_the_place" {
 
   variables {
     dimensions      = { environment = "staging" }
-    agent           = { cluster = "dummy-cluster" }
     values          = { domain = "stg.example.com" }
     package_version = "1.2.3"
   }
 
   assert {
-    condition     = terraform_data.this.triggers_replace.values.domain == "stg.example.com" && terraform_data.this.triggers_replace.agent.cluster == "dummy-cluster" && terraform_data.this.triggers_replace.package_version == "1.2.3"
-    error_message = "The values, the agent and the installed version must be part of what runs the configuration again"
+    condition     = terraform_data.this.triggers_replace.values.domain == "stg.example.com" && terraform_data.this.triggers_replace.package_version == "1.2.3"
+    error_message = "The values and the installed version must be part of what runs the configuration again"
   }
 
   assert {
@@ -241,13 +232,13 @@ run "a_change_of_what_was_given_runs_it_again_and_keeps_the_place" {
   }
 
   assert {
-    condition     = !can(terraform_data.place.triggers_replace.values) && !can(terraform_data.place.triggers_replace.agent) && !can(terraform_data.place.triggers_replace.package_version)
-    error_message = "A new value, agent or version must not remove the place and make it again"
+    condition     = !can(terraform_data.place.triggers_replace.values) && !can(terraform_data.place.triggers_replace.package_version)
+    error_message = "A new value or version must not remove the place and make it again"
   }
 
   assert {
-    condition     = output.dimensions.environment == "staging" && output.agent.cluster == "dummy-cluster" && output.nrn == "organization=1:account=2"
-    error_message = "The outputs must say which place was configured and for which agent"
+    condition     = output.dimensions.environment == "staging" && output.nrn == "organization=1:account=2"
+    error_message = "The outputs must say which place was configured"
   }
 }
 
@@ -259,7 +250,6 @@ run "the_record_is_read_back_for_this_place" {
 
   variables {
     dimensions = { environment = "production" }
-    agent      = { cluster = "dummy-cluster" }
     values     = { domain = "example.com" }
   }
 
@@ -294,8 +284,8 @@ run "the_record_is_read_back_for_this_place" {
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package configure dummy-package --nrn organization=1:account=2 --values {\"domain\":\"example.com\"} --dimensions environment=production --agent cluster=dummy-cluster")
-    error_message = "The command must have run once, with the place, its agent and its values"
+    condition     = strcontains(file("${path.module}/tests/.np-stub.log"), "package configure dummy-package --nrn organization=1:account=2 --values {\"domain\":\"example.com\"} --dimensions environment=production")
+    error_message = "The command must have run once, with the place and its values"
   }
 
   assert {
@@ -311,7 +301,6 @@ run "a_new_value_configures_the_place_again_without_removing_it" {
 
   variables {
     dimensions = { environment = "production" }
-    agent      = { cluster = "dummy-cluster" }
     values     = { domain = "new.example.com" }
   }
 
@@ -332,7 +321,6 @@ run "another_place_removes_the_one_before" {
 
   variables {
     dimensions = { environment = "staging" }
-    agent      = { cluster = "dummy-cluster" }
     values     = { domain = "new.example.com" }
   }
 
@@ -391,16 +379,6 @@ run "a_dimension_that_would_break_the_pairs_is_refused" {
   }
 
   expect_failures = [var.dimensions]
-}
-
-run "an_agent_tag_that_would_break_the_pairs_is_refused" {
-  command = plan
-
-  variables {
-    agent = { cluster = "a=b" }
-  }
-
-  expect_failures = [var.agent]
 }
 
 run "an_import_that_is_not_a_plain_id_is_refused" {
