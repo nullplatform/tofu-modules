@@ -19,7 +19,7 @@ variable "definition" {
   type        = any
 
   validation {
-    condition     = can(var.definition.items)
-    error_message = "definition must be an object with items. Pass the object itself (or yamldecode/jsondecode of a file), not jsonencode of it."
+    condition     = try(length(var.definition.items) > 0, false)
+    error_message = "definition must be an object with at least one item in items. Pass the object itself (or yamldecode/jsondecode of a file), not jsonencode of it."
   }
 }

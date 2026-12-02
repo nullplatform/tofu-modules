@@ -13,7 +13,7 @@ The module creates one `nullplatform_checklist_specification`, identified by `nr
 - Creates a checklist specification from a definition written as an HCL object, or read with `yamldecode(file(...))` or `jsondecode(file(...))`
 - Publishes a new version on every change of the definition or the description; key order and spacing are not a change
 - Exposes `current_version_id`, the version id approval actions link to
-- Sends the definition as given: the API validates it on apply, and the module only checks that it has `items`
+- Sends the definition as given: the API validates it on apply, and the module only checks that it has at least one item
 - Replaces the specification create-before-destroy when its `name` or `nrn` changes
 
 ## Basic Usage
@@ -84,7 +84,8 @@ To have the checklist decide requests, link an approval action to `module.prod_d
 
 - **A change publishes a version.** A different `definition` or `description` publishes a new version with a new id, and every approval action whose link references `current_version_id` moves to it in the same apply. Actions linked outside Terraform stay on the version they have.
 - **The name is the identity.** A different `name` or `nrn` creates another specification and deletes this one. A name used once at an NRN cannot be created there again, even after it is deleted, so do not derive it from something that changes.
-- **The API validates the definition.** The module checks only that the definition has `items`; the rest is validated by the API on apply. Key order and spacing never show in a plan.
+- **The specification cannot be replaced in place.** `tofu apply -replace` or a taint on it fails: the replacement takes the same name, which the NRN still holds or never gives again. A new `name` or `nrn` creates the new specification first, moves the actions linked in this configuration to it, then deletes the old one. An approval action linked to the old one from outside this configuration makes that delete fail, after the new specification exists: move or unlink it first.
+- **The API validates the definition.** The module checks only that the definition has at least one item; the rest is validated by the API on apply. Key order and spacing never show in a plan.
 
 ## Adopting a specification created outside Terraform
 
@@ -168,7 +169,7 @@ module "payments_prod_approval" {
     "Creates a checklist specification from a definition written as an HCL object, or read with `yamldecode(file(...))` or `jsondecode(file(...))`",
     "Publishes a new version on every change of the definition or the description; key order and spacing are not a change",
     "Exposes `current_version_id`, the version id approval actions link to",
-    "Sends the definition as given: the API validates it on apply, and the module only checks that it has `items`",
+    "Sends the definition as given: the API validates it on apply, and the module only checks that it has at least one item",
     "Replaces the specification create-before-destroy when its `name` or `nrn` changes"
   ],
   "inputs": [
@@ -200,6 +201,6 @@ module "payments_prod_approval" {
     "name",
     "nrn"
   ],
-  "hash": "8d8fa7e32317fc9f69b597882cae12be"
+  "hash": "d840a0d1f25ee4b3524d93e77deca94d"
 }
 END_AI_METADATA -->

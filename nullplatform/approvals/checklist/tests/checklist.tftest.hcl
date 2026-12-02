@@ -136,6 +136,30 @@ run "a_definition_without_items_is_refused" {
   expect_failures = [var.definition]
 }
 
+run "a_definition_with_null_items_is_refused" {
+  command = plan
+
+  variables {
+    definition = {
+      items = null
+    }
+  }
+
+  expect_failures = [var.definition]
+}
+
+run "a_definition_with_no_items_is_refused" {
+  command = plan
+
+  variables {
+    definition = {
+      items = []
+    }
+  }
+
+  expect_failures = [var.definition]
+}
+
 run "a_definition_passed_as_a_json_string_is_refused" {
   command = plan
 

@@ -222,6 +222,37 @@ run "an_action_in_capitals_is_refused" {
   expect_failures = [var.action]
 }
 
+run "a_hyphen_in_the_entity_is_refused" {
+  command = plan
+
+  variables {
+    action = "my-entity:create"
+  }
+
+  expect_failures = [var.action]
+}
+
+run "an_empty_verb_is_refused" {
+  command = plan
+
+  variables {
+    action = "deployment:"
+  }
+
+  expect_failures = [var.action]
+}
+
+# No action the platform documents has a digit in it.
+run "a_digit_in_the_entity_is_refused" {
+  command = plan
+
+  variables {
+    action = "scope2:create"
+  }
+
+  expect_failures = [var.action]
+}
+
 run "an_on_fail_outside_deny_manual_pending_is_refused" {
   command = plan
 
@@ -229,6 +260,19 @@ run "an_on_fail_outside_deny_manual_pending_is_refused" {
     checklist = {
       specification_id = "spec_0123456789abcdef"
       on_fail          = "approve"
+    }
+  }
+
+  expect_failures = [var.checklist]
+}
+
+run "an_empty_on_fail_is_refused" {
+  command = plan
+
+  variables {
+    checklist = {
+      specification_id = "spec_0123456789abcdef"
+      on_fail          = ""
     }
   }
 
