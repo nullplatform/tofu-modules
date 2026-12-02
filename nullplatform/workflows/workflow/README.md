@@ -221,3 +221,70 @@ resource "example_resource" "this" {
 | <a name="output_revision"></a> [revision](#output\_revision) | Number of the latest revision. It changes with every new definition. |
 | <a name="output_webhook_urls"></a> [webhook\_urls](#output\_webhook\_urls) | Webhook URL of each trigger of the alias's revision that has one, by trigger id. Empty while the alias is inactive or absent. Sensitive: the URL ends in a capability token. |
 <!-- END_TF_DOCS -->
+
+<!-- BEGIN_AI_METADATA
+{
+  "name": "workflow",
+  "description": "Manages a nullplatform workflow, its definition and the alias that serves it and registers its triggers, from a definition written as a plain object",
+  "architecture": "The module creates one `nullplatform_workflow`, with `definition` sent as `jsonencode(var.definition)`, and by default one `nullplatform_workflow_alias` that serves the workflow's latest revision. The API keeps every change of the definition as a new revision, and the alias takes `revision` from the workflow, so the apply that publishes a revision moves the alias in the same run and, while the alias is active, registers the triggers of the new revision (webhooks and, for the checklist, action item, scope and deployment triggers, notification channels). The `checklist_item_kinds` and `checklist_validation_kinds` outputs read the kinds the definition's checklist triggers serve, and wait for the alias, so a checklist that takes its kinds from them is published once the workflow listens.",
+  "features": [
+    "Creates a workflow from a definition written as an HCL object, or read with `yamldecode(file(...))` or `jsondecode(file(...))`",
+    "Publishes a new revision on every change of the definition, and moves the alias to it in the same apply",
+    "Creates an alias (`live` by default) that registers the workflow's triggers, and can leave it inactive or leave it out",
+    "Exposes the webhook URL of each trigger (sensitive) and the kinds served by the definition's `np-checklist-trigger` steps",
+    "Refuses what the API would refuse late or never notice: a definition without steps, one that carries the record's own keys, a checklist trigger without an NRN, a channel trigger without an alias"
+  ],
+  "inputs": [
+    {
+      "name": "name",
+      "description": "Name of the workflow. Changing it renames the record without publishing a revision.",
+      "required": true
+    },
+    {
+      "name": "definition",
+      "description": "The workflow graph as an object: steps (a map of step id to step), connections, inputs, variables, execution, outputs and any other key the engine takes, in the format the nullplatform UI and API take. name, key, description, path, nrn, id, triggers and pinnedDescriptors are not part of it: the first five are inputs of this module, the rest the API derives. Changing it publishes a new revision, and the alias follows it in the same apply.",
+      "required": true
+    },
+    {
+      "name": "alias",
+      "description": "Alias that serves the workflow and registers its triggers. It follows the latest revision this module publishes. Null: no alias, for a workflow other workflows call by its latest revision; a definition with a channel trigger (np-checklist-trigger, np-action-item-trigger, np-scope-trigger, np-deployment-trigger) needs one.",
+      "required": false
+    },
+    {
+      "name": "nrn",
+      "description": "NRN the workflow belongs to (e.g. organization=1:account=2). Null: the organization. The API key Terraform uses needs the workflow permissions at this NRN. Changing it moves the workflow, without a new revision.",
+      "required": false
+    },
+    {
+      "name": "key",
+      "description": "Stable handle of the workflow, lowercase letters, digits and hyphens (up to 63, starting with a letter or digit), unique in the organization. It cannot be changed or added later: a different key replaces the workflow. Null: the workflow has no key, and cannot get one.",
+      "required": false
+    },
+    {
+      "name": "description",
+      "description": "What the workflow does. Null: none.",
+      "required": false
+    },
+    {
+      "name": "folder",
+      "description": "Folder the workflow lives in (e.g. /governance/checklists): a leading /, segments joined by one /, no trailing /. Null: the folder is left as it is; an empty string is refused.",
+      "required": false
+    },
+    {
+      "name": "active",
+      "description": "Whether the alias is active, which registers the triggers of its revision (webhooks, notification channels). False: the alias exists and points at the revision, and nothing listens. Ignored when alias is null.",
+      "required": false
+    }
+  ],
+  "outputs": [
+    "id",
+    "key",
+    "revision",
+    "alias",
+    "webhook_urls",
+    "checklist_item_kinds",
+    "checklist_validation_kinds"
+  ],
+  "hash": "850db65a50fe1f90a0952b161068645d"
+}
+END_AI_METADATA -->
