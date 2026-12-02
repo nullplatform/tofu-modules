@@ -504,6 +504,69 @@ run "a_channel_trigger_without_an_alias_is_refused" {
   expect_failures = [nullplatform_workflow.this]
 }
 
+run "a_checklist_trigger_without_an_alias_is_refused" {
+  command = plan
+
+  variables {
+    alias = null
+
+    definition = {
+      steps = {
+        gate = {
+          id         = "gate"
+          type       = "trigger"
+          pluginType = "np-checklist-trigger"
+          config     = { nrn = "organization=1", kind = "payments-gate" }
+        }
+      }
+    }
+  }
+
+  expect_failures = [nullplatform_workflow.this]
+}
+
+run "an_action_item_trigger_without_an_alias_is_refused" {
+  command = plan
+
+  variables {
+    alias = null
+
+    definition = {
+      steps = {
+        on_action_item = {
+          id         = "on_action_item"
+          type       = "trigger"
+          pluginType = "np-action-item-trigger"
+          config     = { nrn = "organization=1" }
+        }
+      }
+    }
+  }
+
+  expect_failures = [nullplatform_workflow.this]
+}
+
+run "a_scope_trigger_without_an_alias_is_refused" {
+  command = plan
+
+  variables {
+    alias = null
+
+    definition = {
+      steps = {
+        on_scope = {
+          id         = "on_scope"
+          type       = "trigger"
+          pluginType = "np-scope-trigger"
+          config     = { nrn = "organization=1" }
+        }
+      }
+    }
+  }
+
+  expect_failures = [nullplatform_workflow.this]
+}
+
 run "a_webhook_trigger_without_an_alias_is_allowed" {
   command = plan
 
