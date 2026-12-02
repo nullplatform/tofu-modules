@@ -57,24 +57,5 @@ Releases follow [Semantic Versioning](https://semver.org/) and are automated via
 
 ## Contributing
 
-Pull requests to `main` are validated by CI for branch naming and [Conventional Commits](https://www.conventionalcommits.org/).
-
-**Branch naming**: `<type>/<description>` — e.g. `feat/add-eks-module`, `fix/vpc-cidr-validation`, `docs/update-readme`.
-
-**Commit messages**: Conventional Commits format. Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-
-```
-feat(aws/eks): add support for managed node groups
-fix(gcp/vpc): correct subnet CIDR validation
-docs: update root README with usage examples
-```
-
-**Pre-commit hooks** (optional, recommended) run `tofu fmt`, `tofu validate`, `tofu test`, and commit-message linting locally:
-
-```bash
-brew install pre-commit
-pre-commit install
-pre-commit install --hook-type commit-msg
-```
-
-See [`.pre-commit-config.yaml`](.pre-commit-config.yaml) for the full hook list.
+See [CONTRIBUTING.md](CONTRIBUTING.md): branch names, commit messages, hand-written module READMEs and the checks
+a pull request must pass, each with the command that checks it locally.
