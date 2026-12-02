@@ -57,5 +57,4 @@ Releases follow [Semantic Versioning](https://semver.org/) and are automated via
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md): branch names, commit messages, hand-written module READMEs and the checks
-a pull request must pass, with how to check each one locally.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules a pull request must follow and how to check each one locally.
