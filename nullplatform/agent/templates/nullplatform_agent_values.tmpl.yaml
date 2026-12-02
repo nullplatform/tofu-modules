@@ -3,7 +3,6 @@ args:
 - "${arg}"
   %{ endfor }
 
-  %{ if aws_iam_role_arn != "" || service_account_name != "" }
 serviceAccount:
   create: true
   automount: true
@@ -18,7 +17,19 @@ serviceAccount:
   annotations:
     azure.workload.identity/client-id: "${azure_sa_client_id}"
 %{ endif ~}
-  %{ endif }
+%{ if rbac_scope != "" ~}
+  scope: "${rbac_scope}"
+%{ endif ~}
+%{ if length(rbac_additional_ns) > 0 ~}
+  additionalNamespaces:
+    ${indent(4, yamlencode(rbac_additional_ns))}
+%{ endif ~}
+  role:
+    executesScopes: ${executes_scopes}
+%{ if length(rbac_rules) > 0 ~}
+    rules:
+      ${indent(6, yamlencode(rbac_rules))}
+%{ endif ~}
 
 %{ if length(pod_labels) > 0 ~}
 podLabels:
