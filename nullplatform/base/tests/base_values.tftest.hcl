@@ -453,3 +453,25 @@ run "deprecated_control_plane_agent_inputs_are_still_accepted" {
     error_message = "the deprecated inputs must be ignored: no control plane block and no API key in the values"
   }
 }
+
+############################################
+# Namespaces
+############################################
+
+run "applications_namespace_labeled_nullplatform" {
+  command = plan
+
+  assert {
+    condition     = kubernetes_namespace_v1.nullplatform_applications.metadata[0].labels["nullplatform"] == "true"
+    error_message = "The nullplatform namespace should carry nullplatform=true, the label that marks the namespaces scopes run in"
+  }
+}
+
+run "tools_namespace_not_labeled_nullplatform" {
+  command = plan
+
+  assert {
+    condition     = !contains(keys(kubernetes_namespace_v1.nullplatform_tools.metadata[0].labels), "nullplatform")
+    error_message = "The agent namespace must not carry nullplatform=true: scopes must never run in it"
+  }
+}
