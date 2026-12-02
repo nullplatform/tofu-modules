@@ -2,26 +2,26 @@
 
 ## Description
 
-Creates a nullplatform agent notification channel that routes parameter storage and retrieval commands either through a legacy git-clone exec or a worker-orchestrator package-exec mechanism
+Creates a nullplatform agent notification channel that routes parameter events to an agent using either a legacy exec or worker-orchestrator package-exec command configuration
 
 ## Architecture
 
-The module creates a single nullplatform_notification_channel resource of type 'agent' anchored to the provided NRN. Input variables flow into a nested configuration block containing agent settings including API key, tag selectors, and a command block whose type and data attributes are conditionally set based on the worker_orchestrator boolean. A lifecycle precondition enforces that package_slug and entrypoint are non-empty when worker_orchestrator is true, and the resource ID is surfaced via output.
+The module creates a single nullplatform_notification_channel resource of type 'agent' anchored to the provided NRN. Internally, the resource embeds a configuration block containing an agent sub-block that sets an API key, tag selectors, and a command block whose type and data fields are conditionally set based on the worker_orchestrator boolean — either 'package-exec' with package slug and entrypoint or 'exec' with a script path. The filters input is serialized to a JSON string via jsonencode() only when non-null and non-empty, avoiding perpetual drift. The channel ID is exposed as an output for downstream consumption.
 
 ## Features
 
-- Creates a nullplatform_notification_channel of type agent anchored to a specified NRN
-- Configures legacy git-clone exec command with a script path when worker orchestration is disabled
-- Configures package-exec worker-orchestrator command with package slug and entrypoint when worker orchestration is enabled
-- Supports tag-based agent selector filtering via a configurable map of key-value tags
-- Manages platform-created API key credentials by default, with optional override for legacy key injection
-- Enforces precondition validation ensuring package_slug and entrypoint are provided when worker_orchestrator is true
+- Creates a nullplatform_notification_channel of type 'agent' anchored to a specified NRN with tag-based agent selection
+- Configures worker-orchestrator mode using package-exec command to spawn a parameters worker image in its own pod
+- Configures legacy exec mode using a git-clone-based script path for backward compatibility
+- Applies MongoDB-style filter expressions to scope which parameter events reach the channel
+- Manages platform-generated API key credentials when no explicit key is provided
+- Enforces a precondition requiring package_slug and entrypoint when worker_orchestrator is enabled
 
 ## Basic Usage
 
 ```hcl
 module "parameter_storage_definition_agent_association" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/parameter_storage_definition_agent_association?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/parameter_storage_definition_agent_association?ref=v9.23.0"
 
   nrn = "your-nrn"
 }
@@ -63,6 +63,7 @@ resource "example_resource" "this" {
 | <a name="input_api_key"></a> [api\_key](#input\_api\_key) | Deprecated: omit it. When null (default) the platform creates and manages the channel credential (an API key holding only controlplane:agent-dispatcher on the channel NRN); the identity running the apply must be able to assign that role. Passing a key keeps using it; removing it later converts the channel in place (same id). Requires nullplatform provider >= 0.0.107. | `string` | `null` | no |
 | <a name="input_description"></a> [description](#input\_description) | Description shown for the notification channel. | `string` | `""` | no |
 | <a name="input_entrypoint"></a> [entrypoint](#input\_entrypoint) | Entrypoint baked into the parameters worker image. Used when worker\_orchestrator = true. | `string` | `"/app/pkg/parameters/entrypoint"` | no |
+| <a name="input_filters"></a> [filters](#input\_filters) | MongoDB-style filter expression (an object, not a JSON string) a parameter event<br/>must match to reach this channel. null or {} (default null) = no filter: the<br/>channel receives every parameters event of its NRN. Use it to split channels<br/>that share an NRN, e.g. one per environment. Example (confirm the key path<br/>against the parameter event payload before relying on it):<br/>  { "provider.attributes.setup.address" = "https://vault.example.com" } | `any` | `null` | no |
 | <a name="input_nrn"></a> [nrn](#input\_nrn) | NRN where the agent notification channel is anchored. | `string` | n/a | yes |
 | <a name="input_package_slug"></a> [package\_slug](#input\_package\_slug) | Package slug of the parameters worker — the package-exec package and NP\_PLUGIN. Used when worker\_orchestrator = true. | `string` | `"parameters"` | no |
 | <a name="input_script_path"></a> [script\_path](#input\_script\_path) | Command line path the agent executes to handle parameter storage and retrieval. Unused when worker\_orchestrator = true. | `string` | `"nullplatform/parameters-provider/parameters/entrypoint"` | no |
@@ -79,21 +80,26 @@ resource "example_resource" "this" {
 <!-- BEGIN_AI_METADATA
 {
   "name": "parameter_storage_definition_agent_association",
-  "description": "Creates a nullplatform agent notification channel that routes parameter storage and retrieval commands either through a legacy git-clone exec or a worker-orchestrator package-exec mechanism",
-  "architecture": "The module creates a single nullplatform_notification_channel resource of type 'agent' anchored to the provided NRN. Input variables flow into a nested configuration block containing agent settings including API key, tag selectors, and a command block whose type and data attributes are conditionally set based on the worker_orchestrator boolean. A lifecycle precondition enforces that package_slug and entrypoint are non-empty when worker_orchestrator is true, and the resource ID is surfaced via output.",
+  "description": "Creates a nullplatform agent notification channel that routes parameter events to an agent using either a legacy exec or worker-orchestrator package-exec command configuration",
+  "architecture": "The module creates a single nullplatform_notification_channel resource of type 'agent' anchored to the provided NRN. Internally, the resource embeds a configuration block containing an agent sub-block that sets an API key, tag selectors, and a command block whose type and data fields are conditionally set based on the worker_orchestrator boolean — either 'package-exec' with package slug and entrypoint or 'exec' with a script path. The filters input is serialized to a JSON string via jsonencode() only when non-null and non-empty, avoiding perpetual drift. The channel ID is exposed as an output for downstream consumption.",
   "features": [
-    "Creates a nullplatform_notification_channel of type agent anchored to a specified NRN",
-    "Configures legacy git-clone exec command with a script path when worker orchestration is disabled",
-    "Configures package-exec worker-orchestrator command with package slug and entrypoint when worker orchestration is enabled",
-    "Supports tag-based agent selector filtering via a configurable map of key-value tags",
-    "Manages platform-created API key credentials by default, with optional override for legacy key injection",
-    "Enforces precondition validation ensuring package_slug and entrypoint are provided when worker_orchestrator is true"
+    "Creates a nullplatform_notification_channel of type 'agent' anchored to a specified NRN with tag-based agent selection",
+    "Configures worker-orchestrator mode using package-exec command to spawn a parameters worker image in its own pod",
+    "Configures legacy exec mode using a git-clone-based script path for backward compatibility",
+    "Applies MongoDB-style filter expressions to scope which parameter events reach the channel",
+    "Manages platform-generated API key credentials when no explicit key is provided",
+    "Enforces a precondition requiring package_slug and entrypoint when worker_orchestrator is enabled"
   ],
   "inputs": [
     {
       "name": "nrn",
       "description": "NRN where the agent notification channel is anchored.",
       "required": true
+    },
+    {
+      "name": "filters",
+      "description": "",
+      "required": false
     },
     {
       "name": "api_key",
@@ -134,6 +140,6 @@ resource "example_resource" "this" {
   "outputs": [
     "notification_channel_id"
   ],
-  "hash": "c3197818678ab029cb4c44fb08d062c3"
+  "hash": "c55fca37439b7238c1da9dd4bfd415c8"
 }
 END_AI_METADATA -->

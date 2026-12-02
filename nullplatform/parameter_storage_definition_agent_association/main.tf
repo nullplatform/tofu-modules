@@ -3,6 +3,8 @@ resource "nullplatform_notification_channel" "from_template" {
   type        = "agent"
   source      = ["parameters"]
   description = var.description
+  # The provider takes filters as a JSON string; empty means no filter (null avoids a perpetual "{}" diff).
+  filters = var.filters == null ? null : (length(var.filters) == 0 ? null : jsonencode(var.filters))
   configuration {
     agent {
       api_key  = var.api_key

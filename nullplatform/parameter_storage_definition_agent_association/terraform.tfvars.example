@@ -8,3 +8,7 @@ tags_selectors = { environment = "production" }
 # Optional: run the provider as a worker in its own pod instead of inside the
 # agent. The agent must pin package "parameters" to the worker image.
 # worker_orchestrator = true
+
+# Optional: only deliver the parameter events that match this expression (e.g. one
+# channel per environment in the same NRN). null or {} = every event.
+# filters = { "provider.attributes.setup.address" = "https://vault.example.com" }
