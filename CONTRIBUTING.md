@@ -1,7 +1,8 @@
 # Contributing
 
-CI and the release enforce the rules below. Each one says how to check it before you push, and what happens if
-you don't.
+CI and the release enforce the rules below; each says how to check it before you push. Commands run from the
+repository root, with `origin` pointing at this repository (from a fork, use the remote that does). You need Node.js
+and OpenTofu, plus tflint and Trivy for the last checks.
 
 ## Set up once
 
@@ -9,116 +10,87 @@ you don't.
 npm ci
 ```
 
-This installs commitlint and the git hooks in `.husky/`. On every commit they lint the message, check the branch
-name and, when `tflint` is installed, look for unused declarations in the modules you changed.
-
-The format, validate and test hooks are in `.pre-commit-config.yaml`. `pre-commit install` refuses to run once
-husky has set `core.hooksPath`, so run them over your branch with [pre-commit](https://pre-commit.com) instead:
-
-```sh
-pre-commit run --from-ref origin/main --to-ref HEAD
-```
+This installs commitlint and the `.husky/` git hooks, which check the branch name and message of every commit and,
+when tflint is installed, unused declarations in the modules you changed.
 
 ## Branch name
 
-`<type>/<description>`, where `<type>` is one of `feat`, `feature`, `fix`, `docs`, `style`, `refactor`, `perf`,
-`test`, `build`, `ci`, `chore`, `revert`. For example: `feat/eks-node-groups`.
-
-- **Check:** the husky hook refuses a commit on any other branch name, `main` aside.
-- **If missed:** `branch-name / Validate Branch Name` fails. Push the work to a correctly named branch and open the
-  pull request from it.
+`<type>/<description>`, with `<type>` one of `feat`, `feature`, `fix`, `docs`, `style`, `refactor`, `perf`,
+`test`, `build`, `ci`, `chore`, `revert`: `feat/eks-node-groups`. The hook refuses commits on other names. If
+missed, `branch-name / Validate Branch Name` fails: open the pull request from a correctly named branch.
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org/) with the types above, a header of at most 100
-characters, and a subject that is not in sentence case, start case, PascalCase or upper case: `fix(eks): add node
-groups`, not `fix(eks): Add node groups`.
+[Conventional Commits](https://www.conventionalcommits.org/) with those types, a header of at most 100 characters,
+and a subject not in sentence case, start case, PascalCase or upper case: `fix(eks): add node groups`, not
+`fix(eks): Add node groups`. `commitlint / build` lints every commit of the pull request, merge commits aside:
 
-`commitlint / build` lints **every commit** of the pull request, not only its title or its last commit. Merge
-commits are exempt.
+```sh
+npx commitlint --from origin/main --to HEAD
+```
 
-- **Check:** the husky hook lints each message as you commit. Before you push, lint the whole branch:
+CI applies the same rules, minus the limit on body and footer line length. A later commit does not fix a bad one:
+reword it (`git commit --amend`, or `git rebase -i origin/main`) and `git push --force-with-lease`.
 
-  ```sh
-  npx commitlint --from origin/main --to HEAD
-  ```
-
-  It uses the repo's `commitlint.config.js`. CI applies the same rules, except that it does not limit the length
-  of body and footer lines.
-- **If missed:** a later commit does not fix it. Reword the commit (`git rebase -i origin/main`) and push with
-  `git push --force-with-lease`.
+Write the pull request title the same way. Nothing lints it, but a squash merge of several commits makes it the
+commit on `main`, and the release builds its version and changelog from those commits.
 
 ## Module READMEs
 
-Most module READMEs are generated. When a release is prepared, every directory whose `.tf` files changed since
-the last release gets a new AI-written README. Only the part between `<!-- BEGIN_TF_DOCS -->` and
-`<!-- END_TF_DOCS -->` is kept, and terraform-docs refills it. A README is left alone when the `BEGIN_AI_METADATA`
-block at its end holds a `"hash"` equal to the hash of the module's current `.tf` files.
+Most module READMEs are generated. When a release is prepared, each directory whose `.tf` files changed since the
+last release gets a new AI-written README, keeping only the part between `<!-- BEGIN_TF_DOCS -->` and
+`<!-- END_TF_DOCS -->`, which terraform-docs refills. The generator skips a README whose `BEGIN_AI_METADATA` block
+holds the `"hash"` the release computes from the module's `.tf` files.
 
-If you write or edit a README by hand, keep that block and set its hash after your last `.tf` change. Any later
-change to the module's `.tf` files makes the hash stale again.
+So a README you write or edit by hand needs that block (copy one from a generated README), with its `"hash"` set,
+after every `.tf` change, to the output of:
 
 ```sh
-# Once, next to your clone of this repo:
+# Once, next to your clone:
 git clone --depth 1 https://github.com/nullplatform/actions-nullplatform.git ../actions-nullplatform
-# From the root of this repo: prints the hash the release computes for <module-dir>.
+# The release's own code:
 node -p 'require("../actions-nullplatform/.github/scripts/generators/terraform.js").prepareContext(process.argv[1]).contentHash' <module-dir>
 ```
 
-The command runs the release's own code. The release compares only the block's `hash`, so a new hand-written
-README can copy the block from a generated one and update it.
-
-- **If missed:** the release pull request replaces the README, and the hand-written text is gone from `main` once
-  that release merges.
-
-Each release also rewrites every `?ref=vX.Y.Z` in module READMEs to the version it cuts, so any released version
-will do when you write one.
+If missed, the release pull request replaces the README, and the hand-written text leaves `main` when it merges.
+Each release also sets every `?ref=vX.Y.Z` in module READMEs to the version it cuts.
 
 ## Tests
 
-A module with tests (`*.tftest.hcl`) must be listed exactly once in a `modules:` list of
-`.github/workflows/tofu-test.yml`, in the job whose OpenTofu version and setup it needs. Each list is one line, so
-two open pull requests that add modules to the same job conflict on it: keep both entries.
+A module with tests (`*.tftest.hcl`) belongs in exactly one job's module list in `.github/workflows/tofu-test.yml`,
+the one whose OpenTofu version and setup it needs; a module without tests in none. Each list is one line, so two
+pull requests adding modules to one job conflict there: keep both entries. With your test files committed:
 
-- **Check:**
+```sh
+./scripts/check-test-coverage.sh
+./scripts/tofu-test.sh $(git diff --name-only origin/main...HEAD)
+```
 
-  ```sh
-  ./scripts/check-test-coverage.sh
-  (cd <module-dir> && tofu init -backend=false && tofu test)
-  ```
+If missed, `All module tests passed` fails.
 
-- **If missed:** `All module tests passed` fails.
+## Checks
 
-## Checks on a pull request
+A pull request merges with one approving review, a branch up to date with `main`, and green
+`branch-name / Validate Branch Name`, `commitlint / build`, `All module tests passed`, `trivy / Trivy IaC Scan` and
+`validate / build`. Trivy (v0.74.0 in CI) fails on HIGH and CRITICAL findings not in `.trivyignore`:
 
-A pull request merges with one approving review, a branch that is up to date with `main`, and these checks green:
-`branch-name / Validate Branch Name`, `commitlint / build`, `All module tests passed`, `trivy / Trivy IaC Scan`
-and `validate / build`.
+```sh
+trivy config --severity HIGH,CRITICAL --exit-code 1 --skip-dirs '**/.terraform' .
+```
 
-- **Trivy** fails on HIGH and CRITICAL misconfigurations anywhere in the repo, except those in `.trivyignore`. CI
-  runs Trivy v0.74.0:
+Two checks that are not required can also turn red:
 
-  ```sh
-  trivy config --severity HIGH,CRITICAL --exit-code 1 --skip-dirs .terraform .
-  ```
-
-- **Lint changed Terraform** is not required. It fails on unused declarations and on new moving version references
-  (see `VERSIONS.md`) in the modules you changed:
-
-  ```sh
-  tflint --chdir=<module-dir> --config="$PWD/.tflint.hcl" --only=terraform_unused_declarations
-  ./scripts/check-version-pinning.sh $(git diff --name-only origin/main...HEAD -- '*.tf')
-  ```
-
-- **Report drift** is not required. It fails when the Ready-to-paste block of `VERSIONS.md` sets a variable its
-  module does not declare, so update that block when you rename or remove one of those variables.
-  `./scripts/check-versions-upstream.sh` exits with 3 in that case.
+- **Lint changed Terraform**, on unused declarations and new moving version references (see `VERSIONS.md`):
+  `tflint --chdir=<module-dir> --config="$PWD/.tflint.hcl" --only=terraform_unused_declarations` and
+  `./scripts/check-version-pinning.sh <file>...`.
+- **Report drift**, when the Ready-to-paste block of `VERSIONS.md` stops matching the modules, as after renaming a
+  variable it sets: `./scripts/check-versions-upstream.sh` then exits with 3.
 
 ## When `main` moves
 
-`main` moves with every merge, and again when a `feat` or `fix` is released: the release workflow opens a release
-pull request and merges it once its checks pass. Your branch must be up to date with `main` before it can merge.
-Merge `main` in: a merge needs no force-push, and its commit passes commitlint.
+`main` moves with every merge, and again when a `feat` or `fix` is released, usually within minutes: the release
+workflow opens a release pull request and merges it once its checks pass. To merge, bring `main` in. A merge needs
+no force-push, and its commit passes commitlint:
 
 ```sh
 git fetch origin && git merge origin/main && git push
