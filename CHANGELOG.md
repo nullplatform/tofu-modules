@@ -7,6 +7,9 @@
 
 * **packages:** `scope_definition` takes `service_spec_slug`, and `service_definition` takes `service_slug` and `link_slugs`, to publish a specification under a plain name with a namespaced slug ("AWS Lambda" as `np-aws-lambda`), so a specification published for every organization can live next to the copies organizations already run under the derived slug. Omitted, the platform keeps deriving the slug from the name. Requires provider >= 0.0.113
 * **service_definition:** action specifications pass `external` from their template, so their forms can resolve fields through external context
+* **agent:** `rbac_scope` and `rbac_additional_namespaces` limit the agent's permissions to its namespace and a list of extra namespaces. Requires chart >= 5.0.0
+* **agent:** `rbac_rules` sets the agent's own RBAC rules. Requires chart >= 5.0.0
+* **agent:** `worker_service_accounts` runs each package's worker with its own ServiceAccount, RBAC and cloud identity. Requires chart >= 5.0.0
 
 ### Bug Fixes
 
