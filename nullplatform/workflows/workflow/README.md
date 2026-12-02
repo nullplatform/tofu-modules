@@ -22,7 +22,7 @@ A workflow started by a webhook.
 
 ```hcl
 module "notify" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow?ref=v9.25.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow?ref=v9.26.0"
 
   key  = "notify"
   name = "Notify"
@@ -77,7 +77,7 @@ The outputs exist for ordering, as much as for avoiding the repeated string. A t
 
 ```hcl
 module "payments_gate_workflow" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow?ref=v9.25.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow?ref=v9.26.0"
 
   nrn  = "organization=1"
   key  = "payments-gate"
