@@ -51,7 +51,7 @@ variable "definition" {
     condition = try(
       alltrue([
         for step in values(var.definition.steps) :
-        try(step.pluginType, "") != "np-checklist-trigger" || try(step.config.nrn, "") != ""
+        try(step.pluginType, "") != "np-checklist-trigger" || try(length(step.config.nrn) > 0, false)
       ]),
       true
     )

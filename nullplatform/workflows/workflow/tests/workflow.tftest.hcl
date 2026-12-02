@@ -310,6 +310,57 @@ run "the_kinds_come_from_the_checklist_triggers" {
   }
 }
 
+# YAML keys left with no value decode to null: a null action or channelActions
+# is the default item dispatch, and a null or empty kind is no kind at all.
+run "null_and_empty_checklist_trigger_keys_are_unset" {
+  command = apply
+
+  variables {
+    definition = {
+      steps = {
+        null_action = {
+          id         = "null_action"
+          type       = "trigger"
+          pluginType = "np-checklist-trigger"
+          config     = { nrn = "organization=1", kind = "payments-null-action", action = null, pathPrefix = "/np/checklist/null-action" }
+        }
+        null_channel_actions = {
+          id         = "null_channel_actions"
+          type       = "trigger"
+          pluginType = "np-checklist-trigger"
+          config     = { nrn = "organization=1", kind = "payments-null-channel-actions", channelActions = null, pathPrefix = "/np/checklist/null-channel-actions" }
+        }
+        null_kind = {
+          id         = "null_kind"
+          type       = "trigger"
+          pluginType = "np-checklist-trigger"
+          config     = { nrn = "organization=1", kind = null, pathPrefix = "/np/checklist/null-kind" }
+        }
+        empty_kind = {
+          id         = "empty_kind"
+          type       = "trigger"
+          pluginType = "np-checklist-trigger"
+          config     = { nrn = "organization=1", kind = "", pathPrefix = "/np/checklist/empty-kind" }
+        }
+      }
+      connections = []
+    }
+  }
+
+  assert {
+    condition = output.checklist_item_kinds == {
+      null_action          = "payments-null-action"
+      null_channel_actions = "payments-null-channel-actions"
+    }
+    error_message = "A null action or channelActions must listen to item dispatches, and a null or empty kind must be in no output"
+  }
+
+  assert {
+    condition     = length(output.checklist_validation_kinds) == 0
+    error_message = "No trigger here listens to validation dispatches"
+  }
+}
+
 run "a_workflow_without_checklist_triggers_has_no_kinds" {
   command = apply
 
@@ -404,6 +455,26 @@ run "a_checklist_trigger_without_an_nrn_is_refused" {
           type       = "trigger"
           pluginType = "np-checklist-trigger"
           config     = { kind = "payments-gate" }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.definition]
+}
+
+# YAML like `nrn:` with no value decodes to null, which is as missing as no nrn.
+run "a_checklist_trigger_with_a_null_nrn_is_refused" {
+  command = plan
+
+  variables {
+    definition = {
+      steps = {
+        gate = {
+          id         = "gate"
+          type       = "trigger"
+          pluginType = "np-checklist-trigger"
+          config     = { nrn = null, kind = "payments-gate" }
         }
       }
     }
