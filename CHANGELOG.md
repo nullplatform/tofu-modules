@@ -10,6 +10,7 @@
 * **agent:** `rbac_scope` and `rbac_additional_namespaces` limit the agent's permissions to its namespace and a list of extra namespaces. Requires chart >= 5.0.0
 * **agent:** `rbac_rules` sets the agent's own RBAC rules. Requires chart >= 5.0.0
 * **agent:** `worker_service_accounts` runs each package's worker with its own ServiceAccount, RBAC and cloud identity. Requires chart >= 5.0.0
+* **eks:** the vpc-cni addon enforces Kubernetes NetworkPolicies (`enable_network_policy`, on by default). NetworkPolicies already in the cluster start being enforced
 
 ### Bug Fixes
 
