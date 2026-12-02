@@ -6,23 +6,23 @@ Provisions an Amazon EKS cluster with managed node groups or Auto Mode, IRSA, KM
 
 ## Architecture
 
-The module wraps `terraform-aws-modules/eks/aws` (v21.x) and passes through VPC, subnet, security group, and authentication configuration to create the `aws_eks_cluster` control plane and either an `aws_eks_managed_node_group` (standard mode) or EKS Auto Mode compute config. An `aws_iam_role` named `ebs_csi_driver` is created and wired into the `aws-ebs-csi-driver` addon so the CSI driver can assume it via OIDC IRSA. When no `provider_key_arn` is supplied in `encryption_config`, the upstream module creates an `aws_kms_key` automatically; when a CMK ARN is provided, `create_kms_key` is forced to false and the caller-supplied key is used instead. Five core addons (aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni) are always installed with optionally pinned versions, and an `aws_cloudwatch_log_group` is conditionally created for control plane logs.
+The module wraps terraform-aws-modules/eks/aws (v21.x) and passes VPC, subnet, security group, and authentication configuration into the upstream module which creates the aws_eks_cluster, aws_eks_node_group, and aws_eks_addon resources. An aws_iam_role (ebs_csi_driver) is created internally and wired into the aws-ebs-csi-driver addon's service_account_role_arn. When Auto Mode is enabled, the upstream module creates Auto Mode IAM resources and a compute_config block instead of a managed node group. KMS key creation is conditionally delegated to the upstream module or bypassed when a caller-supplied provider_key_arn is detected in encryption_config.
 
 ## Features
 
-- Creates EKS control plane with configurable Kubernetes version pinned by the caller to prevent unintended upgrades
-- Supports EKS Auto Mode with configurable node pools (general-purpose, system) or standard EKS Managed Node Groups
-- Installs five core EKS addons (aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni) with optional version pinning to eliminate plan drift
-- Configures IRSA via OIDC provider and creates a dedicated aws_iam_role for the EBS CSI driver
-- Manages KMS encryption for etcd secrets with support for auto-generated keys or bring-your-own CMK via encryption_config
-- Optionally adds security group rules for NLB health checks (port 15021) and HTTPS (port 443) to support Istio gateway traffic
-- Configures EKS API server endpoint access with public/private toggles and CIDR allowlisting
+- Creates EKS cluster with configurable Kubernetes version pinned by the caller to prevent unintended control plane upgrades
+- Deploys five core EKS addons (aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni) with optional version pinning to eliminate plan drift
+- Configures IRSA via OIDC provider and attaches an IAM role to the EBS CSI driver addon for pod-level AWS API access
+- Supports EKS Auto Mode with configurable node pools as an alternative to managed node groups
+- Manages KMS encryption for etcd secrets with auto-generated key by default or bring-your-own CMK support
+- Enables Kubernetes NetworkPolicy enforcement through the vpc-cni addon configuration
+- Adds optional security group rules for NLB health checks and HTTPS ingress traffic scoped to the VPC and additional CIDRs
 
 ## Basic Usage
 
 ```hcl
 module "eks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/aws/eks?ref=v9.23.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/aws/eks?ref=v9.24.0"
 
   aws_subnets_private_ids = "your-aws-subnets-private-ids"
   aws_vpc_vpc_id          = "your-aws-vpc-vpc-id"
@@ -31,15 +31,41 @@ module "eks" {
 }
 ```
 
-### Usage with Kubernetes Version (Fixed Semver)
+### Usage with Latest Kubernetes Version (blocked)
 
 ```hcl
 module "eks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/aws/eks?ref=v9.23.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/aws/eks?ref=v9.24.0"
 
   aws_subnets_private_ids = "your-aws-subnets-private-ids"
   aws_vpc_vpc_id          = "your-aws-vpc-vpc-id"
-  kubernetes_version      = "1.30"
+  kubernetes_version      = "latest"
+  name                    = "your-name"
+}
+```
+
+### Usage with Main Branch Reference (blocked)
+
+```hcl
+module "eks" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/aws/eks?ref=v9.24.0"
+
+  aws_subnets_private_ids = "your-aws-subnets-private-ids"
+  aws_vpc_vpc_id          = "your-aws-vpc-vpc-id"
+  kubernetes_version      = "main"
+  name                    = "your-name"
+}
+```
+
+### Usage with Master Branch Reference (blocked)
+
+```hcl
+module "eks" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/aws/eks?ref=v9.24.0"
+
+  aws_subnets_private_ids = "your-aws-subnets-private-ids"
+  aws_vpc_vpc_id          = "your-aws-vpc-vpc-id"
+  kubernetes_version      = "master"
   name                    = "your-name"
 }
 ```
@@ -100,6 +126,7 @@ resource "example_resource" "this" {
 | <a name="input_aws_vpc_vpc_id"></a> [aws\_vpc\_vpc\_id](#input\_aws\_vpc\_vpc\_id) | VPC ID where the EKS cluster will be deployed | `string` | n/a | yes |
 | <a name="input_cloudwatch_log_group_retention_in_days"></a> [cloudwatch\_log\_group\_retention\_in\_days](#input\_cloudwatch\_log\_group\_retention\_in\_days) | Number of days to retain log events in the CloudWatch log group | `number` | `90` | no |
 | <a name="input_create_cloudwatch_log_group"></a> [create\_cloudwatch\_log\_group](#input\_create\_cloudwatch\_log\_group) | Whether to create a CloudWatch log group for cluster logs. If false and logging is enabled, AWS creates it automatically but outside of Terraform management. | `bool` | `true` | no |
+| <a name="input_enable_network_policy"></a> [enable\_network\_policy](#input\_enable\_network\_policy) | Enforce Kubernetes NetworkPolicies through the vpc-cni addon. Without it EKS accepts NetworkPolicy objects and ignores them. Turning it on also starts enforcing any NetworkPolicy already in the cluster. Requires vpc-cni >= 1.14.0; does not apply to EKS Auto Mode. | `bool` | `true` | no |
 | <a name="input_enabled_log_types"></a> [enabled\_log\_types](#input\_enabled\_log\_types) | List of EKS control plane log types to enable. Valid values: api, audit, authenticator, controllerManager, scheduler | `list(string)` | `[]` | no |
 | <a name="input_encryption_config"></a> [encryption\_config](#input\_encryption\_config) | Encryption config for the EKS control plane (KMS encryption of Kubernetes<br/>secrets stored in etcd). Type matches the upstream<br/>`terraform-aws-modules/eks/aws` variable of the same name.<br/><br/>Default `{}` (no `provider_key_arn`): the upstream module creates an<br/>auto-managed KMS key and uses it to encrypt etcd secrets — this matches<br/>the wrapper's pre-existing behavior and is what existing consumers<br/>already get today (no change after upgrading).<br/><br/>Bring your own CMK (typically required by audit/compliance reviews):<br/><br/>    encryption\_config = {<br/>      provider\_key\_arn = aws\_kms\_key.eks\_secrets.arn<br/>    }<br/><br/>When `provider_key_arn` is set, the wrapper automatically passes<br/>`create_kms_key = false` to the upstream module so the supplied ARN is<br/>used instead of an auto-generated key. (Without this, the upstream<br/>default `create_kms_key = true` would silently override the operator's<br/>ARN.)<br/><br/>`resources` defaults to `["secrets"]` (the only resource EKS supports<br/>encrypting today) and rarely needs to be set explicitly.<br/><br/>Note: the EKS cluster's `encryption_config` block is ForceNew. Switching<br/>a cluster from no-encryption to encryption (or changing `provider_key_arn`)<br/>after initial creation triggers a cluster replacement. Decide on the<br/>encryption strategy before the first `tofu apply`. | <pre>object({<br/>    provider_key_arn = optional(string)<br/>    resources        = optional(list(string), ["secrets"])<br/>  })</pre> | `{}` | no |
 | <a name="input_endpoint_private_access"></a> [endpoint\_private\_access](#input\_endpoint\_private\_access) | Whether the Amazon EKS private API server endpoint is enabled | `bool` | `false` | no |
@@ -133,15 +160,15 @@ resource "example_resource" "this" {
 {
   "name": "eks",
   "description": "Provisions an Amazon EKS cluster with managed node groups or Auto Mode, IRSA, KMS encryption, and core addons using the terraform-aws-modules/eks/aws upstream module",
-  "architecture": "The module wraps `terraform-aws-modules/eks/aws` (v21.x) and passes through VPC, subnet, security group, and authentication configuration to create the `aws_eks_cluster` control plane and either an `aws_eks_managed_node_group` (standard mode) or EKS Auto Mode compute config. An `aws_iam_role` named `ebs_csi_driver` is created and wired into the `aws-ebs-csi-driver` addon so the CSI driver can assume it via OIDC IRSA. When no `provider_key_arn` is supplied in `encryption_config`, the upstream module creates an `aws_kms_key` automatically; when a CMK ARN is provided, `create_kms_key` is forced to false and the caller-supplied key is used instead. Five core addons (aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni) are always installed with optionally pinned versions, and an `aws_cloudwatch_log_group` is conditionally created for control plane logs.",
+  "architecture": "The module wraps terraform-aws-modules/eks/aws (v21.x) and passes VPC, subnet, security group, and authentication configuration into the upstream module which creates the aws_eks_cluster, aws_eks_node_group, and aws_eks_addon resources. An aws_iam_role (ebs_csi_driver) is created internally and wired into the aws-ebs-csi-driver addon's service_account_role_arn. When Auto Mode is enabled, the upstream module creates Auto Mode IAM resources and a compute_config block instead of a managed node group. KMS key creation is conditionally delegated to the upstream module or bypassed when a caller-supplied provider_key_arn is detected in encryption_config.",
   "features": [
-    "Creates EKS control plane with configurable Kubernetes version pinned by the caller to prevent unintended upgrades",
-    "Supports EKS Auto Mode with configurable node pools (general-purpose, system) or standard EKS Managed Node Groups",
-    "Installs five core EKS addons (aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni) with optional version pinning to eliminate plan drift",
-    "Configures IRSA via OIDC provider and creates a dedicated aws_iam_role for the EBS CSI driver",
-    "Manages KMS encryption for etcd secrets with support for auto-generated keys or bring-your-own CMK via encryption_config",
-    "Optionally adds security group rules for NLB health checks (port 15021) and HTTPS (port 443) to support Istio gateway traffic",
-    "Configures EKS API server endpoint access with public/private toggles and CIDR allowlisting"
+    "Creates EKS cluster with configurable Kubernetes version pinned by the caller to prevent unintended control plane upgrades",
+    "Deploys five core EKS addons (aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni) with optional version pinning to eliminate plan drift",
+    "Configures IRSA via OIDC provider and attaches an IAM role to the EBS CSI driver addon for pod-level AWS API access",
+    "Supports EKS Auto Mode with configurable node pools as an alternative to managed node groups",
+    "Manages KMS encryption for etcd secrets with auto-generated key by default or bring-your-own CMK support",
+    "Enables Kubernetes NetworkPolicy enforcement through the vpc-cni addon configuration",
+    "Adds optional security group rules for NLB health checks and HTTPS ingress traffic scoped to the VPC and additional CIDRs"
   ],
   "inputs": [
     {
@@ -278,6 +305,11 @@ resource "example_resource" "this" {
       "name": "aws_profile",
       "description": "Optional AWS CLI profile used by the kubernetes provider's exec plugin (`aws eks get-token`) to authenticate against the cluster. If empty, the default AWS credential chain (or the AWS_PROFILE environment variable) is used.",
       "required": false
+    },
+    {
+      "name": "enable_network_policy",
+      "description": "Enforce Kubernetes NetworkPolicies through the vpc-cni addon. Without it EKS accepts NetworkPolicy objects and ignores them. Turning it on also starts enforcing any NetworkPolicy already in the cluster. Requires vpc-cni >= 1.14.0; does not apply to EKS Auto Mode.",
+      "required": false
     }
   ],
   "outputs": [
@@ -290,6 +322,6 @@ resource "example_resource" "this" {
     "eks_cluster_security_group_id",
     "eks_cluster_primary_security_group_id"
   ],
-  "hash": "3993189894f20bc4c8b4355289203374"
+  "hash": "de9c02b80fc46594efa552b32a30328a"
 }
 END_AI_METADATA -->

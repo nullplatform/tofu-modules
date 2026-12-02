@@ -17,6 +17,13 @@
 * **packages:** drop `package.requires_providers` from `scope_definition` and `service_definition`, and the `missing_optional_requirements` output from `package_installation`, `scope_package_installation` and `service_package_installation`: the platform never accepted the declaration and provider 0.0.112 removed both, so a `tofu init -upgrade` under the `>= 0.0.110` pin failed to validate. The modules now require provider >= 0.0.112
 * **external_dns:** support public and private DNS on Azure with ExternalDNS: `label_filter` now applies to the `azure` and `azure-private-dns` providers, and the new `gateway_name` limits route sources to one Gateway, so a public instance keeps internal scopes out of the public zone while an `azure-private-dns` instance publishes them in the Private DNS zone (split-horizon)
 
+## [9.24.0](https://github.com/nullplatform/tofu-modules/compare/v9.23.0...v9.24.0) (2026-12-02)
+
+
+### Features
+
+* **eks:** enforce NetworkPolicies through the vpc-cni addon ([#722](https://github.com/nullplatform/tofu-modules/issues/722)) ([0e452b8](https://github.com/nullplatform/tofu-modules/commit/0e452b8d50849283d5fe86dde7b0f97a1e56c2fc))
+
 ## [9.23.0](https://github.com/nullplatform/tofu-modules/compare/v9.22.0...v9.23.0) (2026-12-02)
 
 
