@@ -6,7 +6,7 @@ Configures an installed nullplatform package for one place: the package's values
 
 ## Architecture
 
-A package is installed once in an organization (`package_installation`) and configured once per place, an NRN and usually dimensions. This module runs `np package configure` for that place from a `terraform_data` resource. The command reads the manifest the installed version keeps and creates the components it marks `"on": "configure"`, such as the values and the channel to the agent, each by its kind's API or by a task the package brings, so the module knows no kind of package. What is given (the place, the agent's tags, the values, imports) travels in the command's environment, never in the shell command. A change of what the package gets there runs the command again, which updates what the place already has; a change of the place itself (its NRN or dimensions) removes the old place and configures the new one. Destroying the module runs `np package unconfigure`. What the installation records for the place is read back with `np package status` and given as outputs.
+A package is installed once in an organization (`package_installation`) and configured once per place, an NRN and usually dimensions. This module runs `np package configure` for that place from a `terraform_data` resource. The command reads the manifest the installed version keeps and creates the components it marks `"phase": "configure"`, such as the values and the channel to the agent, each by its resource type's API, and runs the tasks its configure hooks name, so the module knows nothing of any one package. What is given (the place, the values, imports) travels in the command's environment, never in the shell command. A change of what the package gets there runs the command again, which updates what the place already has; a change of the place itself (its NRN or dimensions) removes the old place and configures the new one. Destroying the module runs `np package unconfigure`. What the installation records for the place is read back with `np package status` and given as outputs.
 
 ## Features
 
@@ -17,7 +17,7 @@ A package is installed once in an organization (`package_installation`) and conf
 - Runs the package's own tasks from the package's own source, which the version pins and the command fetches: `mise` and `git` with read access to that repository on the machine running the apply, and no Docker (`run_hooks = false` leaves them out)
 - Runs again when the values or the installed version change, without removing the place
 - Removes the place on destroy: what configuring created there is removed, what it only used is left
-- Gives what the place's configuration records as outputs: `status`, `version`, `resources` (each with its id and ref) and `outputs` (what the package's tasks answered)
+- Gives what the place's configuration records as outputs: `status`, `version`, `resources` (each with its id and ref) and `outputs` (what the package's tasks noted)
 
 ## Basic Usage
 
@@ -56,9 +56,9 @@ module "package_configuration" {
 ## Using Outputs
 
 ```hcl
-# What the package's own tasks answered for the place, by the names the package chose
+# What the package's own tasks noted on the place's record, by the names the package chose
 output "placeholder_image" {
-  value = module.package_configuration.outputs["lambda.deployment.placeholder_image_uri"]
+  value = module.package_configuration.outputs["placeholder_image"]
 }
 
 # What was created there, each with its id and its ref
@@ -84,3 +84,88 @@ resource "example_resource" "this" {
 
 <!-- BEGIN_TF_DOCS -->
 <!-- END_TF_DOCS -->
+
+<!-- BEGIN_AI_METADATA
+{
+  "name": "package_configuration",
+  "description": "Configures an installed nullplatform package for one place: the package's values there",
+  "architecture": "A package is installed once in an organization (`package_installation`) and configured once per place, an NRN and usually dimensions. This module runs `np package configure` for that place from a `terraform_data` resource. The command reads the manifest the installed version keeps and creates the components it marks `\"phase\": \"configure\"`, such as the values and the channel to the agent, each by its resource type's API, and runs the tasks its configure hooks name, so the module knows nothing of any one package. What is given (the place, the values, imports) travels in the command's environment, never in the shell command. A change of what the package gets there runs the command again, which updates what the place already has; a change of the place itself (its NRN or dimensions) removes the old place and configures the new one. Destroying the module runs `np package unconfigure`. What the installation records for the place is read back with `np package status` and given as outputs.",
+  "features": [
+    "Configures a package for an NRN and its dimensions with one call per place",
+    "Takes everything the place gives as the package's own values, as its manifest names them. A package with a worker asks for the tags of the agent that serves the place among them (for instance `channel = { selector = { cluster = \"your-cluster\" } }`); the module has no input of its own for it",
+    "Passes the package's values as one JSON document with their types, one group per form the package brings",
+    "Uses components that already exist instead of creating them, by name (`imports`)",
+    "Runs the package's own tasks from the package's own source, which the version pins and the command fetches: `mise` and `git` with read access to that repository on the machine running the apply, and no Docker (`run_hooks = false` leaves them out)",
+    "Runs again when the values or the installed version change, without removing the place",
+    "Removes the place on destroy: what configuring created there is removed, what it only used is left",
+    "Gives what the place's configuration records as outputs: `status`, `version`, `resources` (each with its id and ref) and `outputs` (what the package's tasks noted)"
+  ],
+  "inputs": [
+    {
+      "name": "nrn",
+      "description": "NRN of the place the package is configured for (an organization, account, namespace or application). The package must be installed there or above.",
+      "required": true
+    },
+    {
+      "name": "package_slug",
+      "description": "Slug of the installed package.",
+      "required": true
+    },
+    {
+      "name": "dimensions",
+      "description": "Dimensions of the place, e.g. { environment = \"production\" }. Empty configures everything under nrn.",
+      "required": false
+    },
+    {
+      "name": "values",
+      "description": "The package's values for this place: one group per form the package brings, named as the package's manifest names it and laid out as that form is, e.g. { scope = { networking = { domain_name = \"example.com\" } } }. A form the package marks optional and given no group is not configured here. A value left out may be settled by a task of the package, when it brings one for it.",
+      "required": false
+    },
+    {
+      "name": "imports",
+      "description": "Components already there that this configuration must use instead of creating, by their name in the package's manifest: { channel = \"<id>\" }. Each is used as it is and never written.",
+      "required": false
+    },
+    {
+      "name": "package_version",
+      "description": "Version of the package that is installed. It is not sent anywhere: when it changes, the configuration runs again, so what the new version's manifest creates on configure is created. Wire it to package_installation's installed_version.",
+      "required": false
+    },
+    {
+      "name": "run_hooks",
+      "description": "Run the package's own tasks: the components its manifest says a task makes, such as a namespace or an image mirrored into the account. They run on the machine running the apply, as whoever runs it (with their cloud credentials and kubectl context), with mise, which installs the tools the package declares. False leaves those components out, when the place is configured and when it is removed.",
+      "required": false
+    },
+    {
+      "name": "package_dir",
+      "description": "Directory with the package's files. Only for a package under development: the manifest a published version keeps carries its tasks and their files, so nothing of the package is needed where the apply runs. When given, the manifest is read from there if the version keeps none.",
+      "required": false
+    },
+    {
+      "name": "read_record",
+      "description": "Read back what the place's configuration records (status, version, resources, outputs) with `np package status`, after the command ran and on every later plan. False leaves those outputs null and needs no `np` at plan time.",
+      "required": false
+    },
+    {
+      "name": "np_bin",
+      "description": "The `np` command to run: a path when it is not on the PATH of the machine running the apply.",
+      "required": false
+    },
+    {
+      "name": "np_api_key",
+      "description": "nullplatform API key for `np package configure`. Null uses the NP_API_KEY of the environment running the apply, and then the apply shows what the command did; with a key given here OpenTofu hides the command's output.",
+      "required": false
+    }
+  ],
+  "outputs": [
+    "id",
+    "nrn",
+    "dimensions",
+    "status",
+    "version",
+    "outputs",
+    "resources"
+  ],
+  "hash": "63c0d241cc7c46b536dbd0952b13d0e8"
+}
+END_AI_METADATA -->
