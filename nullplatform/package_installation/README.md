@@ -93,7 +93,8 @@ resource "example_resource" "this" {
     "Configures visibility scoping on the installation to control which NRNs within the organization can access the package's specifications",
     "Conditionally reads the nullplatform_service_specification data source when exactly one specification exists in the installed revision",
     "Validates package_version as a strict X.Y.Z semver format without a leading v",
-    "Exports service specification IDs and slugs that downstream modules can consume after installation"
+    "Exports service specification IDs and slugs that downstream modules can consume after installation",
+    "With `apply_manifest`, creates what the package's manifest marks `\"phase\": \"install\"` and runs its install hooks by running `np package install` (each component by its resource type's API, each hook's task from the package's own `mise.toml`), runs it again on a new version without removing anything, and removes what it created on destroy with `np package uninstall --keep-installation`"
   ],
   "inputs": [
     {
@@ -115,6 +116,36 @@ resource "example_resource" "this" {
       "name": "visible_to",
       "description": "Where inside the installing organization the package's specifications are usable: these NRNs and everything below them. Null uses [nrn]. Every entry must be under the installing organization.",
       "required": false
+    },
+    {
+      "name": "apply_manifest",
+      "description": "Also create what the package's manifest marks \"phase\": \"install\", such as a scope type, and run its install hooks, by running `np package install` for this installation. Off by default: a package whose manifest marks nothing needs only the installation. The machine running the apply needs `np` and credentials, and `mise` when the package brings tasks of its own. Destroying the module then also removes what the manifest created.",
+      "required": false
+    },
+    {
+      "name": "manifest_imports",
+      "description": "With apply_manifest: components already there that the installation must use instead of creating, by their name in the package's manifest, e.g. { scope-type = \"<id>\" }. Each is used as it is and never written.",
+      "required": false
+    },
+    {
+      "name": "run_hooks",
+      "description": "With apply_manifest: run the package's own tasks, the components its manifest says a task makes. They run on the machine running the apply, as whoever runs it, with mise, which installs the tools the package declares. False leaves those components out, when installing and when removing.",
+      "required": false
+    },
+    {
+      "name": "package_dir",
+      "description": "With apply_manifest: directory with the package's files. Only for a package under development: the manifest a published version keeps carries its tasks and their files, so nothing of the package is needed where the apply runs.",
+      "required": false
+    },
+    {
+      "name": "np_bin",
+      "description": "With apply_manifest: the `np` command to run, a path when it is not on the PATH of the machine running the apply.",
+      "required": false
+    },
+    {
+      "name": "np_api_key",
+      "description": "With apply_manifest: nullplatform API key for `np package install`. Null uses the NP_API_KEY of the environment running the apply, and then the apply shows what the command did; with a key given here OpenTofu hides the command's output.",
+      "required": false
     }
   ],
   "outputs": [
@@ -128,6 +159,6 @@ resource "example_resource" "this" {
     "service_specification_slug",
     "package_default_version"
   ],
-  "hash": "65f23ecd05102a03ca68286156a70544"
+  "hash": "ec9bf245ad75168098394d589938e74e"
 }
 END_AI_METADATA -->
