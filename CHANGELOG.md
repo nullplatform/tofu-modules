@@ -7,11 +7,43 @@
 
 * **packages:** `scope_definition` takes `service_spec_slug`, and `service_definition` takes `service_slug` and `link_slugs`, to publish a specification under a plain name with a namespaced slug ("AWS Lambda" as `np-aws-lambda`), so a specification published for every organization can live next to the copies organizations already run under the derived slug. Omitted, the platform keeps deriving the slug from the name. Requires provider >= 0.0.113
 * **service_definition:** action specifications pass `external` from their template, so their forms can resolve fields through external context
+* **agent:** `rbac_scope` and `rbac_additional_namespaces` limit the agent's permissions to its namespace and a list of extra namespaces. Requires chart >= 5.0.0
+* **agent:** `rbac_rules` sets the agent's own RBAC rules. Requires chart >= 5.0.0
+* **agent:** `worker_service_accounts` runs each package's worker with its own ServiceAccount, RBAC and cloud identity. Requires chart >= 5.0.0
+* **eks:** the vpc-cni addon enforces Kubernetes NetworkPolicies (`enable_network_policy`, on by default). NetworkPolicies already in the cluster start being enforced
 
 ### Bug Fixes
 
 * **packages:** drop `package.requires_providers` from `scope_definition` and `service_definition`, and the `missing_optional_requirements` output from `package_installation`, `scope_package_installation` and `service_package_installation`: the platform never accepted the declaration and provider 0.0.112 removed both, so a `tofu init -upgrade` under the `>= 0.0.110` pin failed to validate. The modules now require provider >= 0.0.112
 * **external_dns:** support public and private DNS on Azure with ExternalDNS: `label_filter` now applies to the `azure` and `azure-private-dns` providers, and the new `gateway_name` limits route sources to one Gateway, so a public instance keeps internal scopes out of the public zone while an `azure-private-dns` instance publishes them in the Private DNS zone (split-horizon)
+
+## [9.26.0](https://github.com/nullplatform/tofu-modules/compare/v9.25.0...v9.26.0) (2026-12-02)
+
+
+### Features
+
+* **nullplatform/approvals:** add checklist and action modules ([#703](https://github.com/nullplatform/tofu-modules/issues/703)) ([603dfc6](https://github.com/nullplatform/tofu-modules/commit/603dfc648cb63a3b428876fc14dd1f774c7d880a))
+
+## [9.25.0](https://github.com/nullplatform/tofu-modules/compare/v9.24.0...v9.25.0) (2026-12-02)
+
+
+### Features
+
+* **nullplatform/workflows:** add workflow module ([#712](https://github.com/nullplatform/tofu-modules/issues/712)) ([8e1fa52](https://github.com/nullplatform/tofu-modules/commit/8e1fa52c0e78e222650d7283318413f8ab0a4ed2))
+
+## [9.24.0](https://github.com/nullplatform/tofu-modules/compare/v9.23.0...v9.24.0) (2026-12-02)
+
+
+### Features
+
+* **eks:** enforce NetworkPolicies through the vpc-cni addon ([#722](https://github.com/nullplatform/tofu-modules/issues/722)) ([0e452b8](https://github.com/nullplatform/tofu-modules/commit/0e452b8d50849283d5fe86dde7b0f97a1e56c2fc))
+
+## [9.23.0](https://github.com/nullplatform/tofu-modules/compare/v9.22.0...v9.23.0) (2026-12-02)
+
+
+### Features
+
+* **agent:** scope the agent's RBAC and give each worker its own ServiceAccount ([#721](https://github.com/nullplatform/tofu-modules/issues/721)) ([0bb6da7](https://github.com/nullplatform/tofu-modules/commit/0bb6da797d2d477bbf577f888d449e63704b9bb2))
 
 ## [9.22.0](https://github.com/nullplatform/tofu-modules/compare/v9.21.0...v9.22.0) (2026-11-30)
 

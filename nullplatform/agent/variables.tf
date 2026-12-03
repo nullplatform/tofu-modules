@@ -638,3 +638,100 @@ variable "command_executor_debug" {
   default     = true
   nullable    = false
 }
+
+################################################################################
+# RBAC
+################################################################################
+
+variable "rbac_scope" {
+  description = "Where the agent's RBAC rules apply: \"namespace\" (a Role in var.namespace and in each of rbac_additional_namespaces) or \"cluster\" (a ClusterRole). Null lets the chart decide: namespace when the agent only orchestrates workers, cluster when it runs scopes itself (agent_repo set, or workers listed in worker_orchestrated_packages that share its ServiceAccount). Requires chart >= 5.0.0."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.rbac_scope == null ? true : contains(["namespace", "cluster"], var.rbac_scope)
+    error_message = "rbac_scope must be \"namespace\" or \"cluster\"."
+  }
+}
+
+variable "rbac_additional_namespaces" {
+  description = "Extra namespaces the agent's rules also apply to when rbac_scope is \"namespace\", e.g. the workload namespace (workload_namespace) and the gateway namespace. Requires chart >= 5.0.0."
+  type        = list(string)
+  default     = []
+}
+
+variable "rbac_rules" {
+  description = "Rules of the agent's own Role/ClusterRole. Empty uses the chart's defaults: the rules the nullplatform/scopes scripts need when the agent runs scopes itself, none otherwise. Managing workers is granted by the chart separately. Requires chart >= 5.0.0."
+  type = list(object({
+    apiGroups     = list(string)
+    resources     = list(string)
+    verbs         = list(string)
+    resourceNames = optional(list(string))
+  }))
+  default = []
+}
+
+variable "worker_service_accounts" {
+  description = <<-EOT
+    A ServiceAccount, RBAC and cloud identity per group of workers
+    (worker_orchestrator only). The chart creates each ServiceAccount in the
+    worker namespace and runs the workers of `packages` with it. The cloud
+    identity is set from the entry: aws_iam_role_arn (IRSA), azure_client_id
+    (Workload Identity, also labels the pod) or gcp_service_account; extra
+    annotations are merged on top. `scope` "cluster" (default) binds `rules`
+    with a ClusterRole, "namespace" binds them in the worker namespace and in
+    `additional_namespaces`. Empty `rules` uses the rules the nullplatform/scopes
+    scripts need. A package cannot also be in worker_orchestrated_packages.
+
+    The IAM role's trust policy must allow
+    system:serviceaccount:<worker namespace>:<name>; with
+    infrastructure/aws/iam/agent, call it once per entry with
+    service_account_name = name. Requires chart >= 5.0.0.
+
+    Example:
+      worker_service_accounts = [{
+        name                  = "np-worker-containers"
+        packages              = ["containers", "scheduled-task"]
+        aws_iam_role_arn      = "arn:aws:iam::123456789012:role/np-worker-containers"
+        scope                 = "namespace"
+        additional_namespaces = ["nullplatform", "gateways"]
+      }]
+  EOT
+  type = list(object({
+    name                  = string
+    packages              = list(string)
+    aws_iam_role_arn      = optional(string)
+    azure_client_id       = optional(string)
+    gcp_service_account   = optional(string)
+    annotations           = optional(map(string), {})
+    scope                 = optional(string, "cluster")
+    additional_namespaces = optional(list(string), [])
+    rules = optional(list(object({
+      apiGroups     = list(string)
+      resources     = list(string)
+      verbs         = list(string)
+      resourceNames = optional(list(string))
+    })), [])
+  }))
+  default = []
+
+  validation {
+    condition     = alltrue([for sa in var.worker_service_accounts : contains(["namespace", "cluster"], sa.scope)])
+    error_message = "worker_service_accounts[*].scope must be \"namespace\" or \"cluster\"."
+  }
+
+  validation {
+    condition     = alltrue([for sa in var.worker_service_accounts : length(sa.packages) > 0])
+    error_message = "worker_service_accounts[*].packages cannot be empty: no worker would run with that ServiceAccount."
+  }
+
+  validation {
+    condition     = length(distinct([for sa in var.worker_service_accounts : sa.name])) == length(var.worker_service_accounts)
+    error_message = "worker_service_accounts names must be unique."
+  }
+
+  validation {
+    condition     = length(distinct(flatten([for sa in var.worker_service_accounts : sa.packages]))) == length(flatten([for sa in var.worker_service_accounts : sa.packages]))
+    error_message = "A package can be assigned to only one entry of worker_service_accounts."
+  }
+}
