@@ -6,6 +6,7 @@ output "cluster_name" {
 output "host" {
   description = "The API server endpoint"
   value       = module.aks.host
+  sensitive   = true
 }
 
 output "cluster_ca_certificate" {
@@ -52,4 +53,19 @@ output "oidc_issuer_url" {
 output "node_resource_group" {
   description = "The name of the auto-generated resource group for AKS node resources"
   value       = module.aks.node_resource_group
+}
+
+output "cluster_id" {
+  description = "The resource ID of the AKS cluster"
+  value       = module.aks.aks_id
+}
+
+output "cluster_identity_principal_id" {
+  description = "Principal ID of the control plane identity (the user-assigned one when user_assigned_identity_name is set)"
+  value       = local.create_cluster_identity ? azurerm_user_assigned_identity.cluster[0].principal_id : try(module.aks.cluster_identity.principal_id, null)
+}
+
+output "kubelet_identity_object_id" {
+  description = "Object ID of the kubelet identity, the one that pulls images"
+  value       = try(module.aks.kubelet_identity[0].object_id, null)
 }
