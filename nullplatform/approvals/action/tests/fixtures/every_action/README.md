@@ -19,7 +19,7 @@ The module uses a for_each loop over a toset of action strings to instantiate mu
 
 ```hcl
 module "every_action" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/tests/fixtures/every_action?ref=v9.26.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/tests/fixtures/every_action?ref=v9.26.1"
 
   actions = "your-actions"
 }
