@@ -43,6 +43,62 @@ variable "private_gateway_name" {
   default     = "private-gateway"
 }
 
+variable "service_to_service_enabled" {
+  description = "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default"
+  type        = bool
+  default     = null
+}
+
+variable "service_to_service_mode" {
+  description = "'shared' receives the requests on the private gateway, no extra pods. 'dedicated' uses a separate gateway reachable only from inside the cluster, and also accepts the short URL (my-app-my-scope.nullplatform). Must match how the gateway was installed in the cluster. Defaults to 'shared'"
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "shared", "dedicated"], var.service_to_service_mode)
+    error_message = "service_to_service_mode must be one of: shared, dedicated."
+  }
+}
+
+variable "service_to_service_gateway_name" {
+  description = "Gateway that receives the requests. Empty uses the default: the private gateway in 'shared' mode, gateway-in-cluster in 'dedicated' mode"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.service_to_service_gateway_name == "" || can(regex("^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$", var.service_to_service_gateway_name))
+    error_message = "service_to_service_gateway_name must be a lowercase DNS subdomain of up to 253 characters."
+  }
+}
+
+variable "service_to_service_listener_prefix" {
+  description = "The gateway has one listener per port, named '<prefix><port>'. Empty uses the default 'in-cluster-'"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.service_to_service_listener_prefix == "" || (length(var.service_to_service_listener_prefix) <= 50 && can(regex("^[a-z0-9][-a-z0-9]*$", var.service_to_service_listener_prefix)))
+    error_message = "service_to_service_listener_prefix must be at most 50 lowercase letters, digits and '-', starting with a letter or digit."
+  }
+}
+
+variable "service_to_service_cluster_domain" {
+  description = "DNS domain of the cluster. Empty uses 'cluster.local'"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.service_to_service_cluster_domain == "" || can(regex("^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$", var.service_to_service_cluster_domain))
+    error_message = "service_to_service_cluster_domain must be a lowercase DNS subdomain of up to 253 characters."
+  }
+}
+
+variable "service_to_service_name_pattern" {
+  description = "Name the URL starts with, up to 63 characters. Empty uses {.application.slug}-{.scope.slug}. A scope keeps its name once created"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.service_to_service_name_pattern == "" || (length(var.service_to_service_name_pattern) <= 200 && can(regex("^[A-Za-z0-9.{}\\[\\]\"_-]+$", var.service_to_service_name_pattern)))
+    error_message = "service_to_service_name_pattern must be at most 200 characters of letters, digits, and . { } [ ] \" _ -"
+  }
+}
+
 variable "naming_strategy" {
   description = "How Kubernetes object names are built: 'ids' (e.g. d-123456-789012), 'qualified' (application and scope slugs) or 'custom' (the naming patterns). Existing objects are never renamed. Defaults to 'qualified'"
   type        = string
