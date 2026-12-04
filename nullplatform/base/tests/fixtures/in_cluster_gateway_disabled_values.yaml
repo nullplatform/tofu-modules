@@ -1,0 +1,164 @@
+# Global settings
+global:
+  installGatewayV2Crd: true
+  gatewayApiCrdRef: "v1.5.1"
+  # Kubernetes provider (options: "oke", "gke", "eks", "aks", "aro")
+  provider: "eks"
+  # AWS region (applicable for EKS provider)
+  awsRegion: "us-east-1"
+# Namespace configurations
+namespaces:
+  # Namespace for Null platform resources
+  nullplatformApplications: "nullplatform"
+  nullplatformTools: "nullplatform-tools"
+  gateway: "gateways"
+ingressControllers:
+  public:
+    name: "internet-facing"
+    enabled: false
+    scope: External
+    domain: ""
+  private:
+    name: "internal"
+    enabled: false
+    scope: Internal
+    domain: ""
+# TLS configuration
+tls:
+  required: true
+  # Name of the TLS secret
+  secretName: "wildcard-tls"
+  # Gateway configurations
+gateway:
+  useClusterIP: false
+  http:
+    enabled: false
+  internal:
+    enabled: true
+    name: "gateway-private"
+    aws:
+      name: k8s-nullplatform-internal
+      securityGroups: ""
+      dns_name: 
+    azure:
+      networkSecurityGroup: ""
+    gcp:
+      firewallRule: ""
+    oci:
+      securityListManagementMode: "All"
+      subnet: ""
+    azure_load_balancer_subnet: ""
+    loadBalancerSourceRanges: []
+    addresses: {}
+    autoscaling:
+      minReplicas: 2
+      maxReplicas: 10
+    loadBalancerType: "internal"  # internal, external
+  public:
+    name: "gateway-public"
+    enabled: true
+    aws:
+      name: k8s-nullplatform-internet-facing
+      securityGroups: ""
+      dns_name: 
+    azure:
+      networkSecurityGroup: ""
+      subnet: ""
+    gcp:
+      firewallRule: ""
+    oci:
+      securityListManagementMode: "All"
+      subnet: ""
+    loadBalancerSourceRanges: []
+    addresses: {}
+    autoscaling:
+      minReplicas: 2
+      maxReplicas: 10
+    loadBalancerType: "external"
+  inCluster:
+    enabled: false
+    mode: "shared"
+    ports: [80]
+    hostname: "*.svc.cluster.local"
+    dedicated:
+      hostname: ""
+# Logging configurations
+logging:
+  enabled: true
+  applicationLogs:
+    enabled: true
+  mountDockerContainers: false
+  istioAccessLogs:
+    enabled: false
+  controller:
+    image: "public.ecr.aws/nullplatform/k8s-logs-controller:1.6.0"
+    resources:
+      requests:
+        cpu: 100m
+        memory: 200Mi
+      limits:
+        cpu: 700m
+        memory: 300Mi
+  prometheus:
+    enabled: true
+    exporterPort: 2021
+  gelf:
+    enabled: false
+    host: ""
+    port: 12201
+  loki:
+    enabled: false
+    host: ""
+    port: 3100
+    user: ""
+    password: ""
+    bearerToken: ""
+    matchRegex: "container.*.application"
+  dynatrace:
+    enabled: false
+    logsEnabled: true
+    metricsEnabled: true
+    apiKey: ""
+    environmentId: ""
+  datadog:
+    enabled: false
+    logsEnabled: true
+    metricsEnabled: true
+    apiKey: ""
+    region: ""
+  newrelic:
+    enabled: false
+    logsEnabled: true
+    metricsEnabled: true
+    licenseKey: ""
+    region: ""
+# CloudWatch configuration
+cloudwatch:
+  enabled: false
+  region: "us-east-1"
+  retentionDays: 7
+  logs:
+    enabled: false
+  performanceMetrics:
+    enabled: false
+  customMetrics:
+    enabled: false
+  accessLogs:
+    enabled: false
+# Metrics server configuration
+metricsServer:
+  enabled: false
+# Gateway API configuration
+gateways:
+  enabled: true
+gatewayAPI:
+  enabled: false
+  crds:
+    install: false
+# Image pull secret configuration
+imagePullSecrets:
+  enabled: false
+  name: image-pull-secret-nullplatform
+  registry: ""
+  username: ""
+  password: ""
