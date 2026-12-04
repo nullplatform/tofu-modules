@@ -20,7 +20,7 @@ The module instantiates a workflow resource via the nullplatform provider using 
 
 ```hcl
 module "checklist-gate" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow/examples/checklist-gate?ref=v9.26.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow/examples/checklist-gate?ref=v9.26.1"
 }
 ```
 

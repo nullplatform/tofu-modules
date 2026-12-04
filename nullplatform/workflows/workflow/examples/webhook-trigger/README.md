@@ -19,7 +19,7 @@ The module instantiates a parent nullplatform workflow module by passing a key, 
 
 ```hcl
 module "webhook-trigger" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow/examples/webhook-trigger?ref=v9.26.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/workflows/workflow/examples/webhook-trigger?ref=v9.26.1"
 }
 ```
 
