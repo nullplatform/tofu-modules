@@ -24,6 +24,9 @@ resource "kubernetes_namespace_v1" "nullplatform_applications" {
     name = "nullplatform"
     labels = {
       name = "nullplatform"
+      # Marks the namespace as managed by nullplatform: the k8s scope trusts
+      # namespaces carrying nullplatform=true, as it does the ones it creates
+      nullplatform = "true"
     }
   }
 }
