@@ -69,6 +69,34 @@ variable "alb_capacity_threshold" {
   }
 }
 
+variable "alb_autocreate_enabled" {
+  description = "Let scope creation provision a new ALB when every ALB in the pool is at alb_capacity_threshold, and register it in this provider's additional public or private balancer names. Requires DNS_TYPE route53. Null keeps the scope's default (disabled)"
+  type        = bool
+  default     = null
+  nullable    = true
+}
+
+variable "alb_autocreate_name_prefix" {
+  description = "Prefix of autocreated ALB names, which end as <prefix><public|private>-<6 hex>. Empty keeps the scope's default (nullplatform-auto-)"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.alb_autocreate_name_prefix == "" || can(regex("^[a-z0-9-]{1,18}$", var.alb_autocreate_name_prefix))
+    error_message = "alb_autocreate_name_prefix must be up to 18 lowercase letters, digits or hyphens, so the ALB name stays within 32 characters."
+  }
+}
+
+variable "alb_autocreate_timeout_seconds" {
+  description = "Seconds scope creation waits for an autocreated ALB to become active before failing. Null keeps the scope's default (300)"
+  type        = number
+  default     = null
+  nullable    = true
+  validation {
+    condition     = var.alb_autocreate_timeout_seconds == null || try(var.alb_autocreate_timeout_seconds > 0 && floor(var.alb_autocreate_timeout_seconds) == var.alb_autocreate_timeout_seconds, false)
+    error_message = "alb_autocreate_timeout_seconds must be a positive integer."
+  }
+}
+
 variable "balancer_group_suffix" {
   description = "Suffix added to the ALB name, enabling management across multiple clusters in the same account"
   type        = string
