@@ -19,7 +19,7 @@ A terraform_data resource generates a computed version identifier used to constr
 
 ```hcl
 module "unknown_version" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/tests/fixtures/unknown_version?ref=v9.26.1"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/tests/fixtures/unknown_version?ref=v9.27.0"
 }
 ```
 
