@@ -20,7 +20,7 @@ The example composes two modules: a checklist module that manages a nullplatform
 
 ```hcl
 module "adopt-existing" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/examples/adopt-existing?ref=v9.26.1"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/examples/adopt-existing?ref=v9.27.0"
 }
 ```
 
