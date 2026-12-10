@@ -370,7 +370,11 @@ run "naming_qualified_by_default" {
   command = plan
 
   assert {
-    condition     = jsondecode(nullplatform_provider_config.aks_config.attributes).naming == { strategy = "qualified" }
+    condition = jsondecode(nullplatform_provider_config.aks_config.attributes).naming == {
+      strategy           = "qualified"
+      deployment_pattern = "{.application.slug}-{.scope.slug}-{.deployment.id}"
+      scope_pattern      = "{.application.slug}-{.scope.slug}-{.scope.id}"
+    }
     error_message = "Naming strategy should default to qualified"
   }
 }
@@ -383,8 +387,12 @@ run "naming_qualified_strategy" {
   }
 
   assert {
-    condition     = jsondecode(nullplatform_provider_config.aks_config.attributes).naming == { strategy = "qualified" }
-    error_message = "naming should only carry the strategy"
+    condition = jsondecode(nullplatform_provider_config.aks_config.attributes).naming == {
+      strategy           = "qualified"
+      deployment_pattern = "{.application.slug}-{.scope.slug}-{.deployment.id}"
+      scope_pattern      = "{.application.slug}-{.scope.slug}-{.scope.id}"
+    }
+    error_message = "naming should carry the strategy and the spec default patterns (the API stores them anyway)"
   }
 }
 
