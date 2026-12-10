@@ -55,3 +55,20 @@ data "http" "link_templates" {
     }
   }
 }
+
+data "http" "link_action_templates" {
+  for_each = var.git_provider != "local" ? local.link_actions : {}
+  url = (
+    var.git_provider == "github" ? "${local.raw_base_url}/specs/links/${each.value.link}/actions/${each.value.name}.json.tpl" :
+    var.git_provider == "bitbucket" ? "${local.bitbucket_raw_prefix}/specs/links/${each.value.link}/actions/${each.value.name}.json.tpl" :
+    "${local.gitlab_api_file_prefix}${local.gitlab_path_sep}specs%2Flinks%2F${each.value.link}%2Factions%2F${each.value.name}.json.tpl/raw?ref=${var.repository_branch}"
+  )
+  request_headers = local.auth_headers
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "Fetch of ${self.url} returned HTTP ${self.status_code}, expected 200. Check that the link and action names are spelled as the template path in the service repository."
+    }
+  }
+}

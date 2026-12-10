@@ -47,6 +47,8 @@ module "service_definition" {
   available_links   = var.available_links
   available_actions = var.available_actions
 
+  available_link_actions = var.available_link_actions
+
   package = {
     slug       = var.package_slug
     version    = local.version
