@@ -10,8 +10,8 @@ locals {
     {
       application_domain = var.application_domain,
       domain_name        = var.domain_name
-      hosted_zone_id     = var.hosted_private_zone_id
     },
+    var.hosted_private_zone_id != null && var.hosted_private_zone_id != "" ? { hosted_zone_id = var.hosted_private_zone_id } : {},
     var.hosted_public_zone_id != null && var.hosted_public_zone_id != "" ? { hosted_public_zone_id = var.hosted_public_zone_id } : {}
   )
 }

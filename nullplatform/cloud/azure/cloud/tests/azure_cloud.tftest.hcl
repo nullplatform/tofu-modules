@@ -123,3 +123,12 @@ run "with_dimensions" {
     error_message = "Dimensions should contain Environment=production"
   }
 }
+
+run "unset_private_domain_is_omitted" {
+  command = plan
+
+  assert {
+    condition     = !contains(keys(jsondecode(nullplatform_provider_config.azure.attributes).networking), "private_dns_zone_name")
+    error_message = "An unset private_domain_name should be omitted: the API rejects an empty private_dns_zone_name"
+  }
+}
