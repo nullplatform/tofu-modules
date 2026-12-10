@@ -53,3 +53,13 @@ run "private_repository_sends_bearer_token" {
     error_message = "the token should not change the download URL"
   }
 }
+
+run "empty_repository_token_is_rejected" {
+  command = plan
+
+  variables {
+    repository_token = "   "
+  }
+
+  expect_failures = [var.repository_token]
+}

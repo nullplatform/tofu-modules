@@ -39,4 +39,9 @@ variable "repository_token" {
   type        = string
   default     = null
   sensitive   = true
+
+  validation {
+    condition     = var.repository_token == null ? true : trimspace(var.repository_token) != ""
+    error_message = "repository_token must be null (public repository) or a non-empty token. An empty value usually means the secret that should provide it is not set."
+  }
 }
