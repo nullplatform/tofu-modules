@@ -4,8 +4,8 @@ locals {
     region = coalesce(var.region, one(data.aws_region.current[*].region))
   }
 
-  # La API rechaza un hosted_public_zone_id vacío, así que solo se incluye
-  # cuando tiene valor — esto habilita instalaciones private-only.
+  # The API rejects an empty hosted zone id, so each zone is included only when
+  # set: this allows private-only and public-only installs.
   networking = merge(
     {
       application_domain = var.application_domain,

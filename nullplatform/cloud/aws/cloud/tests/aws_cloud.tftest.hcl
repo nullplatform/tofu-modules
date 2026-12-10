@@ -226,3 +226,13 @@ run "public_only_omits_private_zone" {
     error_message = "An empty hosted_private_zone_id should be omitted: the API rejects it"
   }
 }
+
+run "rejects_invalid_private_zone" {
+  command = plan
+
+  variables {
+    hosted_private_zone_id = "not-a-zone"
+  }
+
+  expect_failures = [var.hosted_private_zone_id]
+}
