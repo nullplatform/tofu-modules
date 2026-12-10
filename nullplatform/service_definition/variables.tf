@@ -96,6 +96,17 @@ variable "available_links" {
   description = "List of link template names to fetch from the service spec repository"
 }
 
+variable "available_link_actions" {
+  type        = map(list(string))
+  default     = {}
+  description = "Action templates of each link, by link template name (`available_links`): { connect = [\"list-items\"] } reads specs/links/connect/actions/list-items.json.tpl and creates that action specification on the connect link. With a package, each one is pinned as \"<link>/<template name>\", parented to its link. Default actions (use_default_actions) need no entry."
+
+  validation {
+    condition     = alltrue([for link in keys(var.available_link_actions) : contains(var.available_links, link)])
+    error_message = "Every key of available_link_actions must be a link in available_links."
+  }
+}
+
 variable "repository_token" {
   type        = string
   default     = null

@@ -53,3 +53,19 @@ resource "nullplatform_link_specification" "from_templates" {
     sub_category = local.service_spec_parsed.selectors.sub_category
   }
 }
+
+# Action specifications of a link, from specs/links/<link>/actions/ templates.
+resource "nullplatform_action_specification" "link_from_templates" {
+  for_each = local.link_actions
+
+  link_specification_id = nullplatform_link_specification.from_templates[each.value.link].id
+  name                  = local.link_action_specs_parsed[each.key].name
+  type                  = local.link_action_specs_parsed[each.key].type
+  parameters            = jsonencode(local.link_action_specs_parsed[each.key].parameters)
+  results               = jsonencode(local.link_action_specs_parsed[each.key].results)
+  retryable             = try(local.link_action_specs_parsed[each.key].retryable, false)
+  parallelize           = try(local.link_action_specs_parsed[each.key].parallelize, false)
+  annotations           = try(jsonencode(local.link_action_specs_parsed[each.key].annotations), null)
+  icon                  = try(local.link_action_specs_parsed[each.key].icon, null)
+  external              = try(jsonencode(local.link_action_specs_parsed[each.key].external), null)
+}

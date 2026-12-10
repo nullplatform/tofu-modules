@@ -80,5 +80,25 @@ locals {
 }
 
 locals {
+  # Action templates of each link, keyed "<link>/<template name>": the key is
+  # also the action's component name in the package, the same "<link>/<slug>"
+  # scheme the link's default actions use.
+  link_actions = merge([
+    for link, names in var.available_link_actions : {
+      for name in names : "${link}/${name}" => { link = link, name = name }
+    }
+  ]...)
+
+  link_action_specs_parsed = {
+    for key, action in local.link_actions :
+    key => var.git_provider == "local" ? (
+      jsondecode(file("${var.local_specs_path}/specs/links/${action.link}/actions/${action.name}.json.tpl"))
+      ) : (
+      jsondecode(data.http.link_action_templates[key].response_body)
+    )
+  }
+}
+
+locals {
   service_specification_id = nullplatform_service_specification.from_template.id
 }
