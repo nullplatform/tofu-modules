@@ -22,7 +22,7 @@ A `data.http` resource fetches the raw spec template from a configurable GitHub 
 
 ```hcl
 module "parameter_storage_definition" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/parameter_storage_definition?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/parameter_storage_definition?ref=v9.28.0"
 
   np_api_key    = "your-np-api-key"
   nrn           = "your-nrn"

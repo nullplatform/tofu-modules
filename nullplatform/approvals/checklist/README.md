@@ -22,7 +22,7 @@ A production deploy gate: two conditions on the build and a sign-off by someone 
 
 ```hcl
 module "prod_deploy_gate" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist?ref=v9.28.0"
 
   nrn         = "organization=1:account=2"
   name        = "prod-deploy-gate"
@@ -109,7 +109,7 @@ The plan must show the import with no changes. An update means the definition or
 
 ```hcl
 module "payments_prod_approval" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.28.0"
 
   nrn    = "organization=1:account=2:namespace=3"
   action = "deployment:create"
