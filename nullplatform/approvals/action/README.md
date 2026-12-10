@@ -22,7 +22,7 @@ Production deploys in a namespace evaluate a checklist kept at the account:
 
 ```hcl
 module "prod_deploy_gate" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist?ref=v9.28.0"
 
   nrn  = "organization=1:account=2"
   name = "prod-deploy-gate"
@@ -50,7 +50,7 @@ module "prod_deploy_gate" {
 }
 
 module "payments_prod_approval" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.28.0"
 
   nrn        = "organization=1:account=2:namespace=3" # the checklist lives in the account
   action     = "deployment:create"
@@ -89,7 +89,7 @@ locals {
 }
 
 module "nonprod_sizing_approval" {
-  source   = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.27.0"
+  source   = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.28.0"
   for_each = local.nonprod_sizing
 
   nrn        = "organization=1:account=2"
@@ -119,7 +119,7 @@ An approval action that is a `nullplatform_approval_action` resource in your con
 
 ```hcl
 module "payments_prod_gate" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist?ref=v9.28.0"
 
   nrn         = "organization=1:account=2:namespace=3"
   name        = "payments-prod-gate"
@@ -128,7 +128,7 @@ module "payments_prod_gate" {
 }
 
 module "payments_prod_approval" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action?ref=v9.28.0"
 
   nrn        = "organization=1:account=2:namespace=3"
   action     = "deployment:create"

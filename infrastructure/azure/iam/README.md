@@ -21,7 +21,7 @@ The module creates an azurerm_user_assigned_identity resource as its core, then 
 
 ```hcl
 module "iam" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/azure/iam?ref=v9.27.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/azure/iam?ref=v9.28.0"
 
   location             = "your-location"
   name                 = "your-name"
