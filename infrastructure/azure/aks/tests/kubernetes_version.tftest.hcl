@@ -29,3 +29,14 @@ run "rejects_empty_kubernetes_version" {
 
   expect_failures = [var.kubernetes_version]
 }
+
+# The node pools follow a fixed version only, like the control plane
+run "rejects_moving_orchestrator_version" {
+  command = plan
+
+  variables {
+    orchestrator_version = "latest"
+  }
+
+  expect_failures = [var.orchestrator_version]
+}

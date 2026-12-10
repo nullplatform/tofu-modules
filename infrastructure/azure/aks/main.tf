@@ -17,6 +17,9 @@ module "aks" {
   ############################################
 
   kubernetes_version = var.kubernetes_version
+  # Null leaves the pools where they are: upgrading kubernetes_version moves only
+  # the control plane. Set it to move the system pool and the user pool too.
+  orchestrator_version = var.orchestrator_version
 
 
   ############################################
@@ -72,6 +75,7 @@ module "aks" {
       vnet_subnet                 = { id = var.vnet_subnet_id }
       upgrade_settings            = { max_surge = "10%", drain_timeout_in_minutes = 0, node_soak_duration_in_minutes = 0 }
       temporary_name_for_rotation = "poolrot"
+      orchestrator_version        = var.orchestrator_version
     }
 
   }

@@ -55,6 +55,18 @@ variable "kubernetes_version" {
   }
 }
 
+variable "orchestrator_version" {
+  # example: 1.32
+  type        = string
+  description = "Kubernetes version of the system and user node pools, as major.minor (AKS picks the latest GA patch) or major.minor.patch. Null (the default) never touches the pools: raising kubernetes_version then upgrades only the control plane. Set it to kubernetes_version to keep the nodes in step; it must not be newer than the control plane."
+  default     = null
+
+  validation {
+    condition     = var.orchestrator_version == null || can(regex("^[0-9]+\\.[0-9]+(\\.[0-9]+)?$", var.orchestrator_version))
+    error_message = "orchestrator_version must be null or a fixed version such as 1.32 or 1.32.7, not a moving reference."
+  }
+}
+
 variable "prefix" {
   type        = string
   description = "The prefix for resources created by the AKS module"
