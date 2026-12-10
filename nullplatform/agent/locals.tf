@@ -338,6 +338,7 @@ locals {
     replicas               = var.replicas
     affinity               = var.affinity
     topology_spread        = local.topology_spread
+    admission_policy       = var.admission_policy
   })
 }
 

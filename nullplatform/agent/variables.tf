@@ -735,3 +735,31 @@ variable "worker_service_accounts" {
     error_message = "A package can be assigned to only one entry of worker_service_accounts."
   }
 }
+
+variable "admission_policy" {
+  description = <<-EOT
+    The agent chart's ValidatingAdmissionPolicy, which lets the agent and its
+    workers write only in namespaces labeled nullplatform=true, create a
+    namespace only with that label and a name that is not reserved, and never
+    modify or delete a namespace. Off by default. Before turning it on, label
+    the agent namespace (where workers run) and the workload namespace (where
+    the k8s scope keeps its deploy lock): nullplatform/base labels both
+    defaults. `reserved_namespaces` adds names the agent cannot create, besides
+    default, kube-*, the agent namespace and the worker namespaces. Needs
+    Kubernetes 1.30+. Requires chart >= 5.1.0.
+
+    Example:
+      admission_policy = { create = true, reserved_namespaces = ["gateways"] }
+  EOT
+  type = object({
+    create              = optional(bool, false)
+    reserved_namespaces = optional(list(string), [])
+  })
+  default  = {}
+  nullable = false
+
+  validation {
+    condition     = alltrue([for ns in var.admission_policy.reserved_namespaces : can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", ns))])
+    error_message = "admission_policy.reserved_namespaces must be valid Kubernetes namespace names."
+  }
+}

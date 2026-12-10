@@ -1,0 +1,85 @@
+mock_provider "helm" {}
+mock_provider "nullplatform" {}
+
+variables {
+  api_key                         = "test-api-key"
+  tags_selectors                  = { dimension = "prod" }
+  cloud_provider                  = "aws"
+  aws_iam_role_arn                = "arn:aws:iam::123456789012:role/agent"
+  cluster_name                    = "test-cluster"
+  image_tag                       = "0.9.2"
+  nullplatform_agent_helm_version = "5.1.0"
+  agent_traffic_manager_tag       = "1.8.0"
+}
+
+run "admission_policy_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = !contains(keys(yamldecode(helm_release.agent.values[0])), "admissionPolicy")
+    error_message = "with admission_policy unset nothing must be rendered, so charts without the policy keep working"
+  }
+}
+
+run "admission_policy_off_renders_nothing" {
+  command = plan
+
+  variables {
+    admission_policy = { create = false, reserved_namespaces = ["gateways"] }
+  }
+
+  assert {
+    condition     = !contains(keys(yamldecode(helm_release.agent.values[0])), "admissionPolicy")
+    error_message = "reserved_namespaces must not render while the policy is off"
+  }
+}
+
+run "admission_policy_on_renders_create" {
+  command = plan
+
+  variables {
+    admission_policy = { create = true }
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy == { create = true }
+    error_message = "create = true must reach admissionPolicy.create and render no empty reservedNamespaces"
+  }
+}
+
+run "admission_policy_reserved_namespaces_are_rendered" {
+  command = plan
+
+  variables {
+    admission_policy = { create = true, reserved_namespaces = ["gateways", "istio-system"] }
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy.reservedNamespaces == ["gateways", "istio-system"]
+    error_message = "reserved_namespaces must reach admissionPolicy.reservedNamespaces"
+  }
+}
+
+run "admission_policy_with_workers_keeps_the_worker_values" {
+  command = plan
+
+  variables {
+    worker_orchestrator = true
+    admission_policy    = { create = true }
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy.create == true && contains(keys(yamldecode(helm_release.agent.values[0])), "worker")
+    error_message = "the policy must render next to the worker values"
+  }
+}
+
+run "admission_policy_rejects_invalid_reserved_namespaces" {
+  command = plan
+
+  variables {
+    admission_policy = { create = true, reserved_namespaces = ["Not_A_Namespace"] }
+  }
+
+  expect_failures = [var.admission_policy]
+}
