@@ -2,19 +2,21 @@
 
 ## Description
 
-Registers a nullplatform provider specification for parameter storage by fetching, rendering with gomplate, and applying a template from a remote GitHub repository
+Creates a nullplatform provider specification for parameter storage by fetching, rendering with gomplate, and registering a spec template from a Git repository
 
 ## Architecture
 
-A data.http resource fetches the raw specification template from a configurable GitHub repository URL composed of repository base, branch, and template path variables. A data.external resource then pipes the fetched template body through gomplate for NRN-based variable substitution and jq for JSON normalization. The rendered JSON is decoded into locals and fed into a nullplatform_provider_specification resource that sets name, icon, description, category, schema, and visibility scope. Outputs expose the created resource's id, slug, and resolved name for downstream configuration modules.
+A `data.http` resource fetches the raw spec template from a configurable GitHub raw URL (repository + branch + path), optionally authenticating with a Bearer token. A `data.external` resource processes the downloaded template through `gomplate` with the `NRN` environment variable injected, then parses the rendered output via `jq`. The processed JSON is decoded in `locals.tf` and fed into a `nullplatform_provider_specification` resource that registers the specification with its name, icon, description, category, schema, and visibility scope. Outputs expose the specification ID, slug, and name for downstream consumption by parameter storage configuration modules.
 
 ## Features
 
-- Fetches provider specification templates from a configurable remote GitHub repository with branch selection
-- Renders specification templates using gomplate with NRN variable substitution before applying
+- Fetches parameter storage spec templates from a configurable GitHub raw content URL with branch selection
+- Renders Go templates using gomplate with NRN variable injection before registration
 - Creates a nullplatform_provider_specification resource with full schema, icon, category, and dimension support
-- Controls specification visibility across multiple NRNs by merging the anchor NRN with additional NRNs via distinct(concat())
-- Exposes specification ID and slug outputs for use by downstream parameter storage configuration modules
+- Supports authenticated downloads from private repositories via Bearer token header
+- Configures visibility scope by merging the anchor NRN with additional NRNs via extra_visible_to_nrns
+- Validates HTTP response status to surface fetch failures with descriptive error messages
+- Outputs specification ID and slug for use in downstream parameter_storage_configuration modules
 
 ## Basic Usage
 
@@ -68,6 +70,7 @@ resource "example_resource" "this" {
 | <a name="input_nrn"></a> [nrn](#input\_nrn) | NRN where the provider specification is anchored (the top-level scope it belongs to). | `string` | n/a | yes |
 | <a name="input_repository_parameter_storage_spec"></a> [repository\_parameter\_storage\_spec](#input\_repository\_parameter\_storage\_spec) | repository of parameter storage spec | `string` | `"https://raw.githubusercontent.com/nullplatform/parameters-provider/refs/heads"` | no |
 | <a name="input_repository_parameter_storage_spec_branch"></a> [repository\_parameter\_storage\_spec\_branch](#input\_repository\_parameter\_storage\_spec\_branch) | branch reference of parameter storage spec | `string` | `"main"` | no |
+| <a name="input_repository_token"></a> [repository\_token](#input\_repository\_token) | Token sent as a Bearer header when downloading the spec template, for a private repository (GitHub: personal access token or fine-grained token with read access to its contents). null downloads without authentication. | `string` | `null` | no |
 | <a name="input_template_path"></a> [template\_path](#input\_template\_path) | Path to the parameter storage specification template | `string` | n/a | yes |
 
 ## Outputs
@@ -82,14 +85,16 @@ resource "example_resource" "this" {
 <!-- BEGIN_AI_METADATA
 {
   "name": "parameter_storage_definition",
-  "description": "Registers a nullplatform provider specification for parameter storage by fetching, rendering with gomplate, and applying a template from a remote GitHub repository",
-  "architecture": "A data.http resource fetches the raw specification template from a configurable GitHub repository URL composed of repository base, branch, and template path variables. A data.external resource then pipes the fetched template body through gomplate for NRN-based variable substitution and jq for JSON normalization. The rendered JSON is decoded into locals and fed into a nullplatform_provider_specification resource that sets name, icon, description, category, schema, and visibility scope. Outputs expose the created resource's id, slug, and resolved name for downstream configuration modules.",
+  "description": "Creates a nullplatform provider specification for parameter storage by fetching, rendering with gomplate, and registering a spec template from a Git repository",
+  "architecture": "A `data.http` resource fetches the raw spec template from a configurable GitHub raw URL (repository + branch + path), optionally authenticating with a Bearer token. A `data.external` resource processes the downloaded template through `gomplate` with the `NRN` environment variable injected, then parses the rendered output via `jq`. The processed JSON is decoded in `locals.tf` and fed into a `nullplatform_provider_specification` resource that registers the specification with its name, icon, description, category, schema, and visibility scope. Outputs expose the specification ID, slug, and name for downstream consumption by parameter storage configuration modules.",
   "features": [
-    "Fetches provider specification templates from a configurable remote GitHub repository with branch selection",
-    "Renders specification templates using gomplate with NRN variable substitution before applying",
+    "Fetches parameter storage spec templates from a configurable GitHub raw content URL with branch selection",
+    "Renders Go templates using gomplate with NRN variable injection before registration",
     "Creates a nullplatform_provider_specification resource with full schema, icon, category, and dimension support",
-    "Controls specification visibility across multiple NRNs by merging the anchor NRN with additional NRNs via distinct(concat())",
-    "Exposes specification ID and slug outputs for use by downstream parameter storage configuration modules"
+    "Supports authenticated downloads from private repositories via Bearer token header",
+    "Configures visibility scope by merging the anchor NRN with additional NRNs via extra_visible_to_nrns",
+    "Validates HTTP response status to surface fetch failures with descriptive error messages",
+    "Outputs specification ID and slug for use in downstream parameter_storage_configuration modules"
   ],
   "inputs": [
     {
@@ -106,6 +111,11 @@ resource "example_resource" "this" {
       "name": "template_path",
       "description": "Path to the parameter storage specification template",
       "required": true
+    },
+    {
+      "name": "repository_token",
+      "description": "Token sent as a Bearer header when downloading the spec template, for a private repository (GitHub: personal access token or fine-grained token with read access to its contents). null downloads without authentication.",
+      "required": false
     },
     {
       "name": "extra_visible_to_nrns",
@@ -128,6 +138,6 @@ resource "example_resource" "this" {
     "slug",
     "name"
   ],
-  "hash": "3392b26896c52e2a2d0131bda856b5fd"
+  "hash": "81b7afaf4ef7cbc3546e3e206dc0bff8"
 }
 END_AI_METADATA -->
