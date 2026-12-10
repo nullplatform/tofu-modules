@@ -34,3 +34,9 @@ variable "repository_parameter_storage_spec_branch" {
   type        = string
   default     = "main"
 }
+variable "repository_token" {
+  description = "Token sent as a Bearer header when downloading the spec template, for a private repository (GitHub: personal access token or fine-grained token with read access to its contents). null downloads without authentication."
+  type        = string
+  default     = null
+  sensitive   = true
+}
