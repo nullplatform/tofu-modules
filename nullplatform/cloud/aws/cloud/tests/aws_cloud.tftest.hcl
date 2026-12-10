@@ -213,3 +213,26 @@ run "explicit_region_still_resolves_account_from_data" {
     error_message = "Account ID should still come from the data source when only region is set"
   }
 }
+
+run "public_only_omits_private_zone" {
+  command = plan
+
+  variables {
+    hosted_private_zone_id = ""
+  }
+
+  assert {
+    condition     = !contains(keys(jsondecode(nullplatform_provider_config.aws.attributes).networking), "hosted_zone_id")
+    error_message = "An empty hosted_private_zone_id should be omitted: the API rejects it"
+  }
+}
+
+run "rejects_invalid_private_zone" {
+  command = plan
+
+  variables {
+    hosted_private_zone_id = "not-a-zone"
+  }
+
+  expect_failures = [var.hosted_private_zone_id]
+}
