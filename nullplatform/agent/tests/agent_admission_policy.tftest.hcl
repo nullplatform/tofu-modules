@@ -83,3 +83,86 @@ run "admission_policy_rejects_invalid_reserved_namespaces" {
 
   expect_failures = [var.admission_policy]
 }
+
+run "admission_policy_allowed_writes_are_rendered_with_the_chart_keys" {
+  command = plan
+
+  variables {
+    admission_policy = {
+      create = true
+      allowed_writes = [{
+        namespaces = ["gateways"]
+        api_groups = ["security.istio.io"]
+        resources  = ["authorizationpolicies"]
+        managed_by = ["http-route-access-control"]
+      }]
+    }
+  }
+
+  assert {
+    condition = yamldecode(helm_release.agent.values[0]).admissionPolicy.allowedWrites == [{
+      namespaces      = ["gateways"]
+      apiGroups       = ["security.istio.io"]
+      resources       = ["authorizationpolicies"]
+      managedBy       = ["http-route-access-control"]
+      serviceAccounts = []
+    }]
+    error_message = "allowed_writes must reach admissionPolicy.allowedWrites with the chart's camelCase keys"
+  }
+}
+
+run "admission_policy_allowed_writes_not_rendered_while_off" {
+  command = plan
+
+  variables {
+    admission_policy = {
+      allowed_writes = [{
+        namespaces = ["gateways"]
+        api_groups = ["security.istio.io"]
+        resources  = ["authorizationpolicies"]
+        managed_by = ["http-route-access-control"]
+      }]
+    }
+  }
+
+  assert {
+    condition     = !contains(keys(yamldecode(helm_release.agent.values[0])), "admissionPolicy")
+    error_message = "allowed_writes must not render while the policy is off"
+  }
+}
+
+run "admission_policy_allowed_writes_rejects_empty_fields" {
+  command = plan
+
+  variables {
+    admission_policy = {
+      create = true
+      allowed_writes = [{
+        namespaces = ["gateways"]
+        api_groups = ["security.istio.io"]
+        resources  = ["authorizationpolicies"]
+        managed_by = []
+      }]
+    }
+  }
+
+  expect_failures = [var.admission_policy]
+}
+
+run "admission_policy_allowed_writes_rejects_wildcards" {
+  command = plan
+
+  variables {
+    admission_policy = {
+      create = true
+      allowed_writes = [{
+        namespaces = ["gateways"]
+        api_groups = ["*"]
+        resources  = ["authorizationpolicies"]
+        managed_by = ["http-route-access-control"]
+      }]
+    }
+  }
+
+  expect_failures = [var.admission_policy]
+}

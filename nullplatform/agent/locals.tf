@@ -338,7 +338,16 @@ locals {
     replicas               = var.replicas
     affinity               = var.affinity
     topology_spread        = local.topology_spread
-    admission_policy       = var.admission_policy
+    admission_policy = merge(var.admission_policy, {
+      # The chart's keys are camelCase
+      allowed_writes = [for w in var.admission_policy.allowed_writes : {
+        namespaces      = w.namespaces
+        apiGroups       = w.api_groups
+        resources       = w.resources
+        managedBy       = w.managed_by
+        serviceAccounts = w.service_accounts
+      }]
+    })
   })
 }
 

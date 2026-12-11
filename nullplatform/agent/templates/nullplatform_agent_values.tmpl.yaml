@@ -121,4 +121,8 @@ admissionPolicy:
   reservedNamespaces:
     ${indent(4, yamlencode(admission_policy.reserved_namespaces))}
 %{ endif ~}
+%{ if length(admission_policy.allowed_writes) > 0 ~}
+  allowedWrites:
+    ${indent(4, yamlencode(admission_policy.allowed_writes))}
+%{ endif ~}
 %{ endif ~}
