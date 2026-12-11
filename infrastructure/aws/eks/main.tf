@@ -65,8 +65,9 @@ module "eks" {
       addon_version = lookup(var.addon_versions, "kube-proxy", null)
     }
     vpc-cni = {
-      before_compute = true
-      addon_version  = lookup(var.addon_versions, "vpc-cni", null)
+      before_compute       = true
+      addon_version        = lookup(var.addon_versions, "vpc-cni", null)
+      configuration_values = jsonencode({ enableNetworkPolicy = tostring(var.enable_network_policy) })
     }
   }
 

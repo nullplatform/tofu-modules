@@ -2,27 +2,27 @@
 
 ## Description
 
-Configures an EKS provider configuration resource in Nullplatform by registering cluster, load balancer, gateway, resource management, security, traffic manager, and naming settings via a nullplatform_provider_config resource
+Configures a Nullplatform EKS provider configuration resource that registers an Amazon EKS cluster with the Nullplatform platform, defining traffic routing, gateway, resource management, security, and naming settings
 
 ## Architecture
 
-The module constructs a set of deeply merged local maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming) from input variables, omitting any keys with empty or null values to avoid plan drift. All assembled locals are JSON-encoded and passed as the attributes argument to a single nullplatform_provider_config resource of type 'eks-configuration', scoped by the NRN and optional dimension map. The nullplatform provider serializes these attributes to the Nullplatform API, which the EKS k8s-scope controller reads to manage Kubernetes objects such as Deployments, Services, Ingresses, and HTTPRoutes on the target cluster.
+The module constructs a set of deeply merged local maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming) from input variables, then serializes the merged result as a JSON-encoded attributes string passed to a single nullplatform_provider_config resource of type 'eks-configuration'. Optional fields are conditionally omitted from the merged map using if-guards so the Nullplatform API receives only explicitly set values, avoiding plan drift from injected API defaults. The resource is keyed by the required nrn variable and an optional dimensions map, allowing multiple scoped configurations within the same workspace.
 
 ## Features
 
-- Creates a nullplatform_provider_config resource that registers EKS cluster settings with the Nullplatform control plane
-- Configures ALB-based traffic routing with public and private load balancer names, capacity thresholds, and overflow balancer lists
-- Configures Istio gateway-based traffic routing with public, private, and additional gateway names and namespaces
-- Pins the traffic manager sidecar container to an explicit, immutable version tag to prevent unintended image changes on pod restarts
-- Supports custom Kubernetes object naming strategies (ids, qualified, or custom patterns) for deployments, scopes, and long-lived resources
-- Applies resource management tuning including memory-to-CPU ratio, memory request-to-limit ratio, CPU multiplier, and milicore caps
-- Configures security settings including image pull secrets and a custom Kubernetes service account for workload deployments
+- Creates a nullplatform_provider_config resource that registers an EKS cluster with the Nullplatform platform
+- Configures ALB traffic routing with support for public and private load balancers, capacity thresholds, and auto-creation of new ALBs when capacity is exhausted
+- Supports Istio gateway-based routing with configurable public, private, and additional gateways across namespaces
+- Pins the traffic manager sidecar container to a fixed version tag to prevent unintended image changes between pod restarts
+- Configures Kubernetes object naming strategy with 'ids', 'qualified', or 'custom' pattern-based naming for deployments and scopes
+- Manages pod resource allocation ratios including memory-to-CPU ratio, memory request-to-limit ratio, and maximum milicores
+- Supports Kubernetes image pull secrets and custom service account names for secure workload identity
 
 ## Basic Usage
 
 ```hcl
 module "eks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.28.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
@@ -30,11 +30,11 @@ module "eks" {
 }
 ```
 
-### Usage with Latest Traffic Manager Version
+### Usage with Latest Tag (blocked)
 
 ```hcl
 module "eks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.28.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
@@ -42,11 +42,11 @@ module "eks" {
 }
 ```
 
-### Usage with Main Branch Traffic Manager Version
+### Usage with Main Branch Tag (blocked)
 
 ```hcl
 module "eks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.28.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
@@ -54,11 +54,11 @@ module "eks" {
 }
 ```
 
-### Usage with Master Branch Traffic Manager Version
+### Usage with Master Branch Tag (blocked)
 
 ```hcl
 module "eks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/eks?ref=v9.28.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
@@ -102,6 +102,9 @@ resource "example_resource" "this" {
 | <a name="input_additional_private_gateways"></a> [additional\_private\_gateways](#input\_additional\_private\_gateways) | Extra gateways the HTTPRoute of private scopes is also attached to, besides the private gateway. namespace defaults to the gateway namespace. Every gateway must exist in the cluster | <pre>list(object({<br/>    name      = string<br/>    namespace = optional(string)<br/>  }))</pre> | `[]` | no |
 | <a name="input_additional_public_balancer_names"></a> [additional\_public\_balancer\_names](#input\_additional\_public\_balancer\_names) | Additional public-facing load balancers to support scope deployments beyond the 100-rule ALB limit | `list(string)` | `[]` | no |
 | <a name="input_additional_public_gateways"></a> [additional\_public\_gateways](#input\_additional\_public\_gateways) | Extra gateways the HTTPRoute of public scopes is also attached to, besides the public gateway. namespace defaults to the gateway namespace. Every gateway must exist in the cluster | <pre>list(object({<br/>    name      = string<br/>    namespace = optional(string)<br/>  }))</pre> | `[]` | no |
+| <a name="input_alb_autocreate_enabled"></a> [alb\_autocreate\_enabled](#input\_alb\_autocreate\_enabled) | Let scope creation provision a new ALB when every ALB in the pool is at alb\_capacity\_threshold, and register it in this provider's additional public or private balancer names. Requires DNS\_TYPE route53. Null keeps the scope's default (disabled) | `bool` | `null` | no |
+| <a name="input_alb_autocreate_name_prefix"></a> [alb\_autocreate\_name\_prefix](#input\_alb\_autocreate\_name\_prefix) | Prefix of autocreated ALB names, which end as <prefix><public\|private>-<6 hex>. Empty keeps the scope's default (nullplatform-auto-) | `string` | `""` | no |
+| <a name="input_alb_autocreate_timeout_seconds"></a> [alb\_autocreate\_timeout\_seconds](#input\_alb\_autocreate\_timeout\_seconds) | Seconds scope creation waits for an autocreated ALB to become active before failing. Null keeps the scope's default (300) | `number` | `null` | no |
 | <a name="input_alb_capacity_threshold"></a> [alb\_capacity\_threshold](#input\_alb\_capacity\_threshold) | Maximum ALB rule usage percentage (50-99). The remaining capacity reserves slots for concurrent deployments. Higher values maximize ALB utilization but increase the risk of hitting the rule limit | `number` | `null` | no |
 | <a name="input_balancer_group_suffix"></a> [balancer\_group\_suffix](#input\_balancer\_group\_suffix) | Suffix added to the ALB name, enabling management across multiple clusters in the same account | `string` | `""` | no |
 | <a name="input_cluster_name"></a> [cluster\_name](#input\_cluster\_name) | The name of the Amazon EKS cluster | `string` | n/a | yes |
@@ -131,16 +134,16 @@ resource "example_resource" "this" {
 <!-- BEGIN_AI_METADATA
 {
   "name": "eks",
-  "description": "Configures an EKS provider configuration resource in Nullplatform by registering cluster, load balancer, gateway, resource management, security, traffic manager, and naming settings via a nullplatform_provider_config resource",
-  "architecture": "The module constructs a set of deeply merged local maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming) from input variables, omitting any keys with empty or null values to avoid plan drift. All assembled locals are JSON-encoded and passed as the attributes argument to a single nullplatform_provider_config resource of type 'eks-configuration', scoped by the NRN and optional dimension map. The nullplatform provider serializes these attributes to the Nullplatform API, which the EKS k8s-scope controller reads to manage Kubernetes objects such as Deployments, Services, Ingresses, and HTTPRoutes on the target cluster.",
+  "description": "Configures a Nullplatform EKS provider configuration resource that registers an Amazon EKS cluster with the Nullplatform platform, defining traffic routing, gateway, resource management, security, and naming settings",
+  "architecture": "The module constructs a set of deeply merged local maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming) from input variables, then serializes the merged result as a JSON-encoded attributes string passed to a single nullplatform_provider_config resource of type 'eks-configuration'. Optional fields are conditionally omitted from the merged map using if-guards so the Nullplatform API receives only explicitly set values, avoiding plan drift from injected API defaults. The resource is keyed by the required nrn variable and an optional dimensions map, allowing multiple scoped configurations within the same workspace.",
   "features": [
-    "Creates a nullplatform_provider_config resource that registers EKS cluster settings with the Nullplatform control plane",
-    "Configures ALB-based traffic routing with public and private load balancer names, capacity thresholds, and overflow balancer lists",
-    "Configures Istio gateway-based traffic routing with public, private, and additional gateway names and namespaces",
-    "Pins the traffic manager sidecar container to an explicit, immutable version tag to prevent unintended image changes on pod restarts",
-    "Supports custom Kubernetes object naming strategies (ids, qualified, or custom patterns) for deployments, scopes, and long-lived resources",
-    "Applies resource management tuning including memory-to-CPU ratio, memory request-to-limit ratio, CPU multiplier, and milicore caps",
-    "Configures security settings including image pull secrets and a custom Kubernetes service account for workload deployments"
+    "Creates a nullplatform_provider_config resource that registers an EKS cluster with the Nullplatform platform",
+    "Configures ALB traffic routing with support for public and private load balancers, capacity thresholds, and auto-creation of new ALBs when capacity is exhausted",
+    "Supports Istio gateway-based routing with configurable public, private, and additional gateways across namespaces",
+    "Pins the traffic manager sidecar container to a fixed version tag to prevent unintended image changes between pod restarts",
+    "Configures Kubernetes object naming strategy with 'ids', 'qualified', or 'custom' pattern-based naming for deployments and scopes",
+    "Manages pod resource allocation ratios including memory-to-CPU ratio, memory request-to-limit ratio, and maximum milicores",
+    "Supports Kubernetes image pull secrets and custom service account names for secure workload identity"
   ],
   "inputs": [
     {
@@ -171,6 +174,16 @@ resource "example_resource" "this" {
     {
       "name": "alb_capacity_threshold",
       "description": "Maximum ALB rule usage percentage (50-99). The remaining capacity reserves slots for concurrent deployments. Higher values maximize ALB utilization but increase the risk of hitting the rule limit",
+      "required": false
+    },
+    {
+      "name": "alb_autocreate_name_prefix",
+      "description": "Prefix of autocreated ALB names, which end as <prefix><public|private>-<6 hex>. Empty keeps the scope's default (nullplatform-auto-)",
+      "required": false
+    },
+    {
+      "name": "alb_autocreate_timeout_seconds",
+      "description": "Seconds scope creation waits for an autocreated ALB to become active before failing. Null keeps the scope's default (300)",
       "required": false
     },
     {
@@ -244,6 +257,11 @@ resource "example_resource" "this" {
       "required": false
     },
     {
+      "name": "alb_autocreate_enabled",
+      "description": "Let scope creation provision a new ALB when every ALB in the pool is at alb_capacity_threshold, and register it in this provider's additional public or private balancer names. Requires DNS_TYPE route53. Null keeps the scope's default (disabled)",
+      "required": false
+    },
+    {
       "name": "balancer_group_suffix",
       "description": "Suffix added to the ALB name, enabling management across multiple clusters in the same account",
       "required": false
@@ -285,6 +303,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "ec8a1fd313735da156fb85cf2afbc5bb"
+  "hash": "ec8e67dc1415c032cee6c1d16b840e4c"
 }
 END_AI_METADATA -->

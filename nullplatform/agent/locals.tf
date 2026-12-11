@@ -265,6 +265,7 @@ locals {
 
   worker_defaults = {
     backend           = "kubernetes"
+    serviceAccounts   = local.worker_service_accounts
     allowedRegistries = ["public.ecr.aws/nullplatform/*"]
     patches           = concat(local.worker_annotation_patches, local.worker_resources_patches, local.worker_common_patches, local.worker_k8s_env_patches)
     # Reap worker-orchestrated pods (and their Deployments) after 30m with no
@@ -319,6 +320,10 @@ locals {
     aws_iam_role_arn       = var.cloud_provider == "aws" ? var.aws_iam_role_arn : ""
     init_scripts           = var.init_scripts
     service_account_name   = var.service_account_name
+    executes_scopes        = local.executes_scopes
+    rbac_scope             = var.rbac_scope == null ? "" : var.rbac_scope
+    rbac_additional_ns     = var.rbac_additional_namespaces
+    rbac_rules             = local.rbac_rules
     pod_labels             = local.pod_labels
     azure_sa_client_id     = local.azure_sa_client_id
     worker_orchestrator    = var.worker_orchestrator
@@ -337,4 +342,31 @@ locals {
     affinity               = var.affinity
     topology_spread        = local.topology_spread
   })
+}
+
+locals {
+  executes_scopes = length(var.agent_repo) > 0 || (var.worker_orchestrator && length(var.worker_orchestrated_packages) > 0)
+
+  rbac_rules = [for rule in var.rbac_rules : { for k, v in rule : k => v if v != null }]
+
+  worker_service_accounts = [
+    for sa in var.worker_service_accounts : merge(
+      {
+        name     = sa.name
+        packages = sa.packages
+        scope    = sa.scope
+        annotations = merge(
+          { for k, v in {
+            "eks.amazonaws.com/role-arn"        = sa.aws_iam_role_arn
+            "azure.workload.identity/client-id" = sa.azure_client_id
+            "iam.gke.io/gcp-service-account"    = sa.gcp_service_account
+          } : k => v if v != null },
+          sa.annotations,
+        )
+      },
+      sa.azure_client_id != null ? { podLabels = { "azure.workload.identity/use" = "true" } } : {},
+      length(sa.additional_namespaces) > 0 ? { additionalNamespaces = sa.additional_namespaces } : {},
+      length(sa.rules) > 0 ? { rules = [for rule in sa.rules : { for k, v in rule : k => v if v != null }] } : {},
+    )
+  ]
 }

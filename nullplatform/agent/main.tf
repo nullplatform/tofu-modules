@@ -56,6 +56,14 @@ resource "terraform_data" "cross_variable_validation" {
       condition     = var.cloud_provider != "azure" || var.azure_tenant_id != null
       error_message = "azure_tenant_id is required when cloud_provider is 'azure'."
     }
+    precondition {
+      condition     = length(var.worker_service_accounts) == 0 || var.worker_orchestrator
+      error_message = "worker_service_accounts needs worker_orchestrator = true: without workers no pod runs with those ServiceAccounts."
+    }
+    precondition {
+      condition     = length(setintersection(toset(var.worker_orchestrated_packages), toset(flatten([for sa in var.worker_service_accounts : sa.packages])))) == 0
+      error_message = "A package cannot be in worker_orchestrated_packages and in worker_service_accounts: remove it from worker_orchestrated_packages to run it with its own ServiceAccount."
+    }
   }
 }
 
