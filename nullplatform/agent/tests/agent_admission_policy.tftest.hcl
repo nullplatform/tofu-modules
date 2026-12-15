@@ -166,3 +166,56 @@ run "admission_policy_allowed_writes_rejects_wildcards" {
 
   expect_failures = [var.admission_policy]
 }
+
+run "admission_policy_rejects_older_chart" {
+  command = plan
+
+  variables {
+    nullplatform_agent_helm_version = "5.0.0"
+    admission_policy                = { create = true }
+  }
+
+  expect_failures = [var.admission_policy]
+}
+
+run "admission_policy_off_accepts_older_chart" {
+  command = plan
+
+  variables {
+    nullplatform_agent_helm_version = "5.0.0"
+    admission_policy                = { create = false }
+  }
+
+  assert {
+    condition     = !contains(keys(yamldecode(helm_release.agent.values[0])), "admissionPolicy")
+    error_message = "with the policy off the chart version must not be checked and nothing must be rendered"
+  }
+}
+
+run "admission_policy_accepts_newer_major" {
+  command = plan
+
+  variables {
+    nullplatform_agent_helm_version = "6.0.0"
+    admission_policy                = { create = true }
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy.create == true
+    error_message = "a later major chart version must be accepted"
+  }
+}
+
+run "admission_policy_accepts_v_prefix" {
+  command = plan
+
+  variables {
+    nullplatform_agent_helm_version = "v5.1.0"
+    admission_policy                = { create = true }
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy.create == true
+    error_message = "a version with a v prefix must be accepted"
+  }
+}

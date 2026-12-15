@@ -752,7 +752,7 @@ variable "admission_policy" {
     namespace. `service_accounts` limits an entry to the agent's ServiceAccount
     or worker_service_accounts names (empty: all of them). Every other field is
     required and "*" is not accepted. Needs Kubernetes 1.30+. Requires
-    chart >= 5.1.0.
+    nullplatform_agent_helm_version 5.1.0 or later (checked at plan).
 
     Example:
       admission_policy = {
@@ -797,5 +797,16 @@ variable "admission_policy" {
       !contains(concat(w.namespaces, w.api_groups, w.resources), "*")
     ])
     error_message = "admission_policy.allowed_writes cannot use \"*\": list the namespaces, API groups and resources."
+  }
+
+  validation {
+    # Earlier charts have no admissionPolicy and ignore it instead of failing.
+    condition = !var.admission_policy.create || try(
+      tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[0]) > 5 ||
+      (tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[0]) == 5 &&
+      tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[1]) >= 1),
+      false
+    )
+    error_message = "admission_policy.create needs nullplatform_agent_helm_version 5.1.0 or later: earlier charts do not include the admission policy."
   }
 }
