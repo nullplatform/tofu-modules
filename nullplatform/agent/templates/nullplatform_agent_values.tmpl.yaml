@@ -114,3 +114,15 @@ affinity:
 topologySpreadConstraints:
   ${indent(2, yamlencode(topology_spread))}
 %{ endif ~}
+%{ if admission_policy.create ~}
+admissionPolicy:
+  create: true
+%{ if length(admission_policy.reserved_namespaces) > 0 ~}
+  reservedNamespaces:
+    ${indent(4, yamlencode(admission_policy.reserved_namespaces))}
+%{ endif ~}
+%{ if length(admission_policy.allowed_writes) > 0 ~}
+  allowedWrites:
+    ${indent(4, yamlencode(admission_policy.allowed_writes))}
+%{ endif ~}
+%{ endif ~}
