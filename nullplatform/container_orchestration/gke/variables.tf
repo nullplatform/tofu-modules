@@ -157,7 +157,9 @@ variable "naming_strategy" {
 variable "naming_deployment_pattern" {
   description = "Name pattern for the objects a deployment creates (Deployment, Service, HPA, Secret, PodDisruptionBudget), e.g. {.application.slug}-{.scope.slug}-{.deployment.id}. Read only when naming_strategy is 'custom'"
   type        = string
-  default     = ""
+  # Mirror the gke-configuration spec default so the provider sends what the API would store anyway
+  # (otherwise the default the API adds shows as a plan difference). Spec default as of 2026-12-01.
+  default = "{.application.slug}-{.scope.slug}-{.deployment.id}"
   validation {
     condition     = var.naming_deployment_pattern == "" || (length(var.naming_deployment_pattern) <= 200 && can(regex("^[A-Za-z0-9.{}\\[\\]\"_-]+$", var.naming_deployment_pattern)))
     error_message = "naming_deployment_pattern must be at most 200 characters of letters, digits, and . { } [ ] \" _ -"
@@ -167,7 +169,9 @@ variable "naming_deployment_pattern" {
 variable "naming_scope_pattern" {
   description = "Name pattern for the objects that outlive a deployment (Ingress, HTTPRoute, serving certificate), e.g. {.application.slug}-{.scope.slug}-{.scope.id}. Read only when naming_strategy is 'custom'. Only applies to scopes created after the change"
   type        = string
-  default     = ""
+  # Mirror the gke-configuration spec default so the provider sends what the API would store anyway
+  # (otherwise the default the API adds shows as a plan difference). Spec default as of 2026-12-01.
+  default = "{.application.slug}-{.scope.slug}-{.scope.id}"
   validation {
     condition     = var.naming_scope_pattern == "" || (length(var.naming_scope_pattern) <= 200 && can(regex("^[A-Za-z0-9.{}\\[\\]\"_-]+$", var.naming_scope_pattern)))
     error_message = "naming_scope_pattern must be at most 200 characters of letters, digits, and . { } [ ] \" _ -"
