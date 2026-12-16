@@ -2,27 +2,27 @@
 
 ## Description
 
-Deploys the nullplatform agent onto a Kubernetes cluster via a Helm release, configuring cloud-provider-specific identity, ingress stack templates, worker orchestration, and RBAC for running nullplatform scopes
+Deploys the nullplatform agent as a Helm release on Kubernetes with full multi-cloud support, worker orchestration, RBAC, and ingress stack configuration
 
 ## Architecture
 
-A single helm_release resource named 'agent' installs the 'nullplatform-agent' chart from the official nullplatform Helm repository, with its values document rendered by a templatefile() call that assembles agent args, all environment variables (from locals merging default_config, deploy_config, cloud_config, and extra_envs), worker orchestration patches, probe overrides, topology spread, and resource limits. A terraform_data resource 'api_key_trigger' forces a Helm release replacement whenever the API key rotates, while a second terraform_data resource 'cross_variable_validation' enforces cross-variable preconditions (AWS IAM role presence, Azure credential completeness, drain/grace period math, topology spread replica count) at plan time. Worker pods receive their environment and ServiceAccount identity through JSON-patch blocks built in locals and embedded in the Helm values, with per-package patches for k8s-scope env vars, cloud identity annotations, resource limits, and pod annotations injected via the chart's worker.patches mechanism.
+The module creates a single helm_release resource (nullplatform-agent chart) driven by a templatefile-rendered values document built from locals.tf, plus two terraform_data resources: one that triggers agent pod replacement when the API key changes, and one that enforces cross-variable preconditions at plan time. All agent configuration—cloud credentials, worker patches, ingress template paths, RBAC scope, topology spread, tolerations, affinity, probes, and resource limits—flows through a single merged locals.all_config map rendered into the Helm values template. Worker orchestration patches are computed in locals as lists of per-package merge objects and injected into the chart's worker block, wiring the agent's ServiceAccount identity and k8s-scope environment variables into every worker pod.
 
 ## Features
 
-- Deploys the nullplatform-agent Helm chart with atomic installation, automatic rollback on failure, and capped release history
-- Configures cloud-provider-specific identity for AWS (IRSA via aws_iam_role_arn), Azure (Service Principal or Workload Identity with federated ServiceAccount annotation), GCP, OCI, and on-premises clusters
-- Renders ingress stack templates for AWS ALB Controller or Istio Gateway API HTTPRoutes, resolved once and shared between agent container and worker pods
-- Builds worker orchestration patches that inject k8s-scope environment variables, ServiceAccount identity, resource limits, and eviction-protection annotations into every worker pod per package
-- Supports per-package worker ServiceAccounts with scoped RBAC (namespace or cluster), cloud identity annotations, and additional namespace bindings via chart >= 5.0.0
-- Enforces cross-variable preconditions at plan time for AWS IAM role, Azure credential completeness, shutdown drain versus termination grace period math, and topology spread replica requirements
-- Configures agent replica count, pod affinity, tolerations, topology spread constraints, PodDisruptionBudget, liveness/readiness/startup probes, and node selector via Helm values
+- Deploys nullplatform-agent via helm_release with atomic upgrades, rollback on failure, and 10-release history
+- Builds per-cloud environment blocks for AWS (IRSA via aws_iam_role_arn), Azure (Service Principal or Workload Identity with federated credentials), GCP, OCI, and on-premises clusters
+- Configures worker orchestration with per-package patches for ServiceAccount identity, k8s-scope environment variables, resource limits, and pod annotations to prevent mid-action eviction
+- Supports ALB and Istio ingress stacks by deriving SERVICE_TEMPLATE, INITIAL_INGRESS_PATH, and BLUE_GREEN_INGRESS_PATH from the ingress_stack selection, with per-variable overrides
+- Manages RBAC scope (namespace or cluster Role) with additional namespaces, custom rules, and per-worker-group ServiceAccounts with cloud identity annotations
+- Enforces ValidatingAdmissionPolicy restricting agent and worker writes to nullplatform-labeled namespaces, with configurable reserved namespaces and allowed cross-namespace write exceptions
+- Configures topology spread constraints, pod disruption budgets, liveness/readiness/startup probes, termination grace period, and shutdown drain timeout for high-availability agent deployments
 
 ## Basic Usage
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
@@ -37,7 +37,7 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
@@ -54,7 +54,7 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
@@ -69,7 +69,7 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
@@ -88,7 +88,7 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
@@ -103,7 +103,7 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
@@ -118,13 +118,13 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
   agent_traffic_manager_tag       = "your-agent-traffic-manager-tag"
   api_key                         = "your-api-key"
   cloud_provider                  = "your-cloud-provider"
   image_tag                       = "your-image-tag"
-  nullplatform_agent_helm_version = "fixed-semver"
+  nullplatform_agent_helm_version = "nullplatform_agent_helm_version"
   tags_selectors                  = "your-tags-selectors"
 }
 ```
@@ -133,9 +133,9 @@ module "agent" {
 
 ```hcl
 module "agent" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.29.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/agent?ref=v9.30.0"
 
-  agent_traffic_manager_tag       = "fixed-semver"
+  agent_traffic_manager_tag       = "agent_traffic_manager_tag"
   api_key                         = "your-api-key"
   cloud_provider                  = "your-cloud-provider"
   image_tag                       = "your-image-tag"
@@ -180,6 +180,7 @@ resource "example_resource" "this" {
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_admission_policy"></a> [admission\_policy](#input\_admission\_policy) | The agent chart's ValidatingAdmissionPolicy, which lets the agent and its<br/>workers write only in namespaces labeled nullplatform=true, create a<br/>namespace only with that label and a name that is not reserved, and never<br/>modify or delete a namespace. Off by default. Before turning it on, label<br/>the agent namespace (where workers run) and the workload namespace (where<br/>the k8s scope keeps its deploy lock): nullplatform/base labels both<br/>defaults. `reserved_namespaces` adds names the agent cannot create, besides<br/>default, kube-*, the agent namespace and the worker namespaces.<br/>`allowed_writes` allows writes in namespaces without the label, only on<br/>objects whose nullplatform.com/managed-by label has one of the `managed_by`<br/>values, e.g. the Istio policies endpoint-exposer manages in the gateway<br/>namespace. `service_accounts` limits an entry to the agent's ServiceAccount<br/>or worker\_service\_accounts names (empty: all of them). Every other field is<br/>required and "*" is not accepted. Needs Kubernetes 1.30+. Requires<br/>nullplatform\_agent\_helm\_version 5.1.0 or later (checked at plan).<br/><br/>Example:<br/>  admission\_policy = {<br/>    create              = true<br/>    reserved\_namespaces = ["gateways"]<br/>    allowed\_writes = [{<br/>      namespaces = ["gateways"]<br/>      api\_groups = ["security.istio.io"]<br/>      resources  = ["authorizationpolicies", "requestauthentications"]<br/>      managed\_by = ["http-route-access-control", "http-route-access-control-baseline"]<br/>    }]<br/>  } | <pre>object({<br/>    create              = optional(bool, false)<br/>    reserved_namespaces = optional(list(string), [])<br/>    allowed_writes = optional(list(object({<br/>      namespaces       = list(string)<br/>      api_groups       = list(string)<br/>      resources        = list(string)<br/>      managed_by       = list(string)<br/>      service_accounts = optional(list(string), [])<br/>    })), [])<br/>  })</pre> | `{}` | no |
 | <a name="input_affinity"></a> [affinity](#input\_affinity) | Affinity for the agent pod, rendered as-is under the chart's affinity, e.g. a podAntiAffinity on kubernetes.io/hostname to run one agent per node. A required anti-affinity leaves a replica Pending when no node is free for it. Null (the default) renders nothing. | `any` | `null` | no |
 | <a name="input_agent_repo"></a> [agent\_repo](#input\_agent\_repo) | Git repositories (each with a ref) the agent clones for its legacy<br/>command-executor exec flow. Joined into a comma-separated AGENT\_REPO<br/>value, no spaces. Empty when every scope uses worker\_orchestrator instead.<br/><br/>Example:<br/>  agent\_repo = [<br/>    "https://github.com/nullplatform/scopes.git#v1.15.1",<br/>    "https://github.com/nullplatform/services-s-3.git#v0.3.0",<br/>  ] | `list(string)` | `[]` | no |
 | <a name="input_agent_traffic_manager_repository"></a> [agent\_traffic\_manager\_repository](#input\_agent\_traffic\_manager\_repository) | Container image repository for the traffic manager. Defaults to the official nullplatform image; override to pull from a mirror. Matches the pattern nullplatform/base uses for its own images. | `string` | `"public.ecr.aws/nullplatform/k8s-traffic-manager"` | no |
@@ -247,16 +248,16 @@ resource "example_resource" "this" {
 <!-- BEGIN_AI_METADATA
 {
   "name": "agent",
-  "description": "Deploys the nullplatform agent onto a Kubernetes cluster via a Helm release, configuring cloud-provider-specific identity, ingress stack templates, worker orchestration, and RBAC for running nullplatform scopes",
-  "architecture": "A single helm_release resource named 'agent' installs the 'nullplatform-agent' chart from the official nullplatform Helm repository, with its values document rendered by a templatefile() call that assembles agent args, all environment variables (from locals merging default_config, deploy_config, cloud_config, and extra_envs), worker orchestration patches, probe overrides, topology spread, and resource limits. A terraform_data resource 'api_key_trigger' forces a Helm release replacement whenever the API key rotates, while a second terraform_data resource 'cross_variable_validation' enforces cross-variable preconditions (AWS IAM role presence, Azure credential completeness, drain/grace period math, topology spread replica count) at plan time. Worker pods receive their environment and ServiceAccount identity through JSON-patch blocks built in locals and embedded in the Helm values, with per-package patches for k8s-scope env vars, cloud identity annotations, resource limits, and pod annotations injected via the chart's worker.patches mechanism.",
+  "description": "Deploys the nullplatform agent as a Helm release on Kubernetes with full multi-cloud support, worker orchestration, RBAC, and ingress stack configuration",
+  "architecture": "The module creates a single helm_release resource (nullplatform-agent chart) driven by a templatefile-rendered values document built from locals.tf, plus two terraform_data resources: one that triggers agent pod replacement when the API key changes, and one that enforces cross-variable preconditions at plan time. All agent configuration—cloud credentials, worker patches, ingress template paths, RBAC scope, topology spread, tolerations, affinity, probes, and resource limits—flows through a single merged locals.all_config map rendered into the Helm values template. Worker orchestration patches are computed in locals as lists of per-package merge objects and injected into the chart's worker block, wiring the agent's ServiceAccount identity and k8s-scope environment variables into every worker pod.",
   "features": [
-    "Deploys the nullplatform-agent Helm chart with atomic installation, automatic rollback on failure, and capped release history",
-    "Configures cloud-provider-specific identity for AWS (IRSA via aws_iam_role_arn), Azure (Service Principal or Workload Identity with federated ServiceAccount annotation), GCP, OCI, and on-premises clusters",
-    "Renders ingress stack templates for AWS ALB Controller or Istio Gateway API HTTPRoutes, resolved once and shared between agent container and worker pods",
-    "Builds worker orchestration patches that inject k8s-scope environment variables, ServiceAccount identity, resource limits, and eviction-protection annotations into every worker pod per package",
-    "Supports per-package worker ServiceAccounts with scoped RBAC (namespace or cluster), cloud identity annotations, and additional namespace bindings via chart >= 5.0.0",
-    "Enforces cross-variable preconditions at plan time for AWS IAM role, Azure credential completeness, shutdown drain versus termination grace period math, and topology spread replica requirements",
-    "Configures agent replica count, pod affinity, tolerations, topology spread constraints, PodDisruptionBudget, liveness/readiness/startup probes, and node selector via Helm values"
+    "Deploys nullplatform-agent via helm_release with atomic upgrades, rollback on failure, and 10-release history",
+    "Builds per-cloud environment blocks for AWS (IRSA via aws_iam_role_arn), Azure (Service Principal or Workload Identity with federated credentials), GCP, OCI, and on-premises clusters",
+    "Configures worker orchestration with per-package patches for ServiceAccount identity, k8s-scope environment variables, resource limits, and pod annotations to prevent mid-action eviction",
+    "Supports ALB and Istio ingress stacks by deriving SERVICE_TEMPLATE, INITIAL_INGRESS_PATH, and BLUE_GREEN_INGRESS_PATH from the ingress_stack selection, with per-variable overrides",
+    "Manages RBAC scope (namespace or cluster Role) with additional namespaces, custom rules, and per-worker-group ServiceAccounts with cloud identity annotations",
+    "Enforces ValidatingAdmissionPolicy restricting agent and worker writes to nullplatform-labeled namespaces, with configurable reserved namespaces and allowed cross-namespace write exceptions",
+    "Configures topology spread constraints, pod disruption budgets, liveness/readiness/startup probes, termination grace period, and shutdown drain timeout for high-availability agent deployments"
   ],
   "inputs": [
     {
@@ -331,6 +332,11 @@ resource "example_resource" "this" {
     },
     {
       "name": "worker_service_accounts",
+      "description": "",
+      "required": false
+    },
+    {
+      "name": "admission_policy",
       "description": "",
       "required": false
     },
@@ -571,6 +577,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "2b4fb0d22d956c1c5e1d9ad20dc81aa8"
+  "hash": "550d6f8a04e32869355b0ad36e615f46"
 }
 END_AI_METADATA -->
