@@ -19,6 +19,15 @@ locals {
         tier       = "Standard"
       }
     }
+    "gcp-secret-manager" = {
+      sensibility = {
+        applies_to = ["secret"]
+      }
+      setup = {
+        name_prefix       = "nullplatform"
+        replica_locations = []
+      }
+    }
   }
 
   # Per-type override, merged on top of type_defaults. Each entry indexes
@@ -38,6 +47,16 @@ locals {
       setup = merge(local.type_defaults["aws-parameter-store"].setup, {
         kms_key_id = var.kms_key_id
         tier       = coalesce(var.tier, local.type_defaults["aws-parameter-store"].setup.tier)
+      })
+    }
+    "gcp-secret-manager" = {
+      sensibility = merge(local.type_defaults["gcp-secret-manager"].sensibility, {
+        applies_to = coalesce(var.applies_to, local.type_defaults["gcp-secret-manager"].sensibility.applies_to)
+      })
+      setup = merge(local.type_defaults["gcp-secret-manager"].setup, {
+        project_id        = var.project_id
+        name_prefix       = coalesce(var.name_prefix, local.type_defaults["gcp-secret-manager"].setup.name_prefix)
+        replica_locations = coalesce(var.replica_locations, local.type_defaults["gcp-secret-manager"].setup.replica_locations)
       })
     }
   }
