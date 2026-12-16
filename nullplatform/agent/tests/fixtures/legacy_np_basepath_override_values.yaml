@@ -15,7 +15,6 @@ args:
 - "--command-executor-git-command-repos=$(AGENT_REPO)"
   
 
-  
 serviceAccount:
   create: true
   automount: true
@@ -26,7 +25,8 @@ serviceAccount:
   annotations:
     eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/agent"
   
-  
+  role:
+    executesScopes: false
 
 configuration:
   values:
