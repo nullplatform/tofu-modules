@@ -2,27 +2,27 @@
 
 ## Description
 
-Deploys the nullplatform base Helm chart onto a Kubernetes cluster, pre-creating required namespaces and configuring multi-cloud gateways, ingress controllers, logging pipelines, and observability integrations
+Deploys the nullplatform base Helm chart onto a Kubernetes cluster, pre-creating required namespaces and configuring logging, gateway, ingress, and observability integrations across multiple cloud providers
 
 ## Architecture
 
-The module creates two kubernetes_namespace_v1 resources (nullplatform-tools and nullplatform) before deploying a helm_release named nullplatform-base from the nullplatform GitHub Helm repository. A templatefile local renders all input variables into a YAML values file that is passed directly to the helm_release, controlling every sub-chart feature including gateways, ingress controllers, logging DaemonSet image tags, and observability backends. Outputs surface cloud-specific security resource IDs (AWS security groups, Azure NSGs, GCP firewall names) that were passed in as inputs, plus the rendered values for testing.
+The module creates two kubernetes_namespace_v1 resources ('nullplatform-tools' and 'nullplatform') with appropriate labels and annotations before deploying a helm_release resource named 'nullplatform-base' from the nullplatform Helm repository. A templatefile local renders all input variables into a YAML values file that is passed directly to the helm_release, controlling every sub-chart feature including gateways, logging DaemonSet configuration, ingress controllers, and observability backends. The helm_release explicitly depends on both namespace resources to avoid Helm lookup race conditions introduced in chart v2.36.0, and outputs expose the rendered values alongside provider-specific security resource identifiers.
 
 ## Features
 
-- Creates kubernetes_namespace_v1 resources for nullplatform-tools and nullplatform to prevent Helm lookup race conditions
-- Deploys helm_release nullplatform-base with pinned chart version and full values templating for multi-cloud support
-- Configures public and internal Istio gateways with per-cloud security bindings (AWS security groups, Azure NSGs, GCP firewall rules, OCI security lists)
-- Supports logging DaemonSet deployment with pluggable backends including Loki, GELF, Datadog, Dynatrace, New Relic, and CloudWatch
-- Manages Gateway API CRD lifecycle via pre-install/pre-upgrade Job with configurable kubernetes-sigs/gateway-api git ref
-- Configures ingress controllers with public and private scopes, domains, and cloud load balancer type selection
-- Enables optional image pull secrets, Prometheus metrics export, and metrics-server for horizontal pod autoscaling
+- Creates two Kubernetes namespaces ('nullplatform-tools' and 'nullplatform') with nullplatform admission-policy labels before Helm install
+- Deploys the nullplatform-base helm_release with pinned chart version and fully rendered YAML values from a templatefile
+- Configures public and internal gateway resources with per-provider security integration for AWS security groups, Azure NSGs, GCP firewall rules, and OCI security lists
+- Supports multiple observability backends including Prometheus, Loki, GELF, Datadog, Dynatrace, New Relic, and CloudWatch via per-provider toggle variables
+- Deploys a logs controller DaemonSet with a pinned container image tag and optional Istio access log telemetry pipeline
+- Configures public and private ingress controllers with configurable scope and domain for multi-environment routing
+- Supports six Kubernetes providers (eks, gke, aks, oke, aro, generic) with provider-specific gateway and load balancer behavior
 
 ## Basic Usage
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "your-k8s-provider"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -34,7 +34,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "eks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -46,7 +46,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "gke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -58,7 +58,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "aks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -66,11 +66,11 @@ module "base" {
 }
 ```
 
-### Usage with OKE (Oracle Container Engine for Kubernetes)
+### Usage with OKE (Oracle Kubernetes Engine)
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "oke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -82,7 +82,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "aro"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -90,38 +90,14 @@ module "base" {
 }
 ```
 
-### Usage with Generic / On-Premise Cluster
+### Usage with Generic (non-managed / on-premise)
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.29.0"
 
   k8s_provider                   = "generic"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
-  nullplatform_base_helm_version = "your-nullplatform-base-helm-version"
-}
-```
-
-### Usage with Pinned Helm Chart Version
-
-```hcl
-module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
-
-  k8s_provider                   = "your-k8s-provider"
-  logging_controller_image_tag   = "your-logging-controller-image-tag"
-  nullplatform_base_helm_version = "2.44.0"
-}
-```
-
-### Usage with Pinned Logging Controller Image Tag
-
-```hcl
-module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.28.0"
-
-  k8s_provider                   = "your-k8s-provider"
-  logging_controller_image_tag   = "1.6.0"
   nullplatform_base_helm_version = "your-nullplatform-base-helm-version"
 }
 ```
@@ -259,16 +235,16 @@ resource "example_resource" "this" {
 <!-- BEGIN_AI_METADATA
 {
   "name": "base",
-  "description": "Deploys the nullplatform base Helm chart onto a Kubernetes cluster, pre-creating required namespaces and configuring multi-cloud gateways, ingress controllers, logging pipelines, and observability integrations",
-  "architecture": "The module creates two kubernetes_namespace_v1 resources (nullplatform-tools and nullplatform) before deploying a helm_release named nullplatform-base from the nullplatform GitHub Helm repository. A templatefile local renders all input variables into a YAML values file that is passed directly to the helm_release, controlling every sub-chart feature including gateways, ingress controllers, logging DaemonSet image tags, and observability backends. Outputs surface cloud-specific security resource IDs (AWS security groups, Azure NSGs, GCP firewall names) that were passed in as inputs, plus the rendered values for testing.",
+  "description": "Deploys the nullplatform base Helm chart onto a Kubernetes cluster, pre-creating required namespaces and configuring logging, gateway, ingress, and observability integrations across multiple cloud providers",
+  "architecture": "The module creates two kubernetes_namespace_v1 resources ('nullplatform-tools' and 'nullplatform') with appropriate labels and annotations before deploying a helm_release resource named 'nullplatform-base' from the nullplatform Helm repository. A templatefile local renders all input variables into a YAML values file that is passed directly to the helm_release, controlling every sub-chart feature including gateways, logging DaemonSet configuration, ingress controllers, and observability backends. The helm_release explicitly depends on both namespace resources to avoid Helm lookup race conditions introduced in chart v2.36.0, and outputs expose the rendered values alongside provider-specific security resource identifiers.",
   "features": [
-    "Creates kubernetes_namespace_v1 resources for nullplatform-tools and nullplatform to prevent Helm lookup race conditions",
-    "Deploys helm_release nullplatform-base with pinned chart version and full values templating for multi-cloud support",
-    "Configures public and internal Istio gateways with per-cloud security bindings (AWS security groups, Azure NSGs, GCP firewall rules, OCI security lists)",
-    "Supports logging DaemonSet deployment with pluggable backends including Loki, GELF, Datadog, Dynatrace, New Relic, and CloudWatch",
-    "Manages Gateway API CRD lifecycle via pre-install/pre-upgrade Job with configurable kubernetes-sigs/gateway-api git ref",
-    "Configures ingress controllers with public and private scopes, domains, and cloud load balancer type selection",
-    "Enables optional image pull secrets, Prometheus metrics export, and metrics-server for horizontal pod autoscaling"
+    "Creates two Kubernetes namespaces ('nullplatform-tools' and 'nullplatform') with nullplatform admission-policy labels before Helm install",
+    "Deploys the nullplatform-base helm_release with pinned chart version and fully rendered YAML values from a templatefile",
+    "Configures public and internal gateway resources with per-provider security integration for AWS security groups, Azure NSGs, GCP firewall rules, and OCI security lists",
+    "Supports multiple observability backends including Prometheus, Loki, GELF, Datadog, Dynatrace, New Relic, and CloudWatch via per-provider toggle variables",
+    "Deploys a logs controller DaemonSet with a pinned container image tag and optional Istio access log telemetry pipeline",
+    "Configures public and private ingress controllers with configurable scope and domain for multi-environment routing",
+    "Supports six Kubernetes providers (eks, gke, aks, oke, aro, generic) with provider-specific gateway and load balancer behavior"
   ],
   "inputs": [
     {
@@ -681,6 +657,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "e39d3213030d84386ca7668d359674be"
+  "hash": "53bcc09fb91000e553eea7a111402b54"
 }
 END_AI_METADATA -->
