@@ -12,11 +12,14 @@ resource "nullplatform_provider_config" "gcp" {
     "project" : {
       "id" : var.project_id
     },
-    "networking" : {
-      "domain_name" : var.domain_name,
-      "application_domain" : var.application_domain,
-      "public_dns_zone_name" : var.public_dns_zone_name,
-      "private_dns_zone_name" : var.private_dns_zone_name
-    }
+    # The API rejects an empty zone name (pattern), so each zone is sent only when set.
+    "networking" : merge(
+      {
+        "domain_name" : var.domain_name,
+        "application_domain" : var.application_domain,
+      },
+      var.public_dns_zone_name != null && var.public_dns_zone_name != "" ? { "public_dns_zone_name" : var.public_dns_zone_name } : {},
+      var.private_dns_zone_name != null && var.private_dns_zone_name != "" ? { "private_dns_zone_name" : var.private_dns_zone_name } : {}
+    )
   })
 }

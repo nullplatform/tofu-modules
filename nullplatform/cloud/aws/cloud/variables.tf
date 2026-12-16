@@ -9,8 +9,14 @@ variable "domain_name" {
 }
 
 variable "hosted_private_zone_id" {
-  description = "Hosted zone ID for private DNS"
+  description = "Hosted zone ID for private DNS. Leave empty for public-only installs: when empty it is omitted from the provider config payload (the API rejects an empty string)."
   type        = string
+  default     = ""
+
+  validation {
+    condition     = var.hosted_private_zone_id == null || var.hosted_private_zone_id == "" || can(regex("^Z[A-Z0-9]{10,}$", var.hosted_private_zone_id))
+    error_message = "hosted_private_zone_id must be empty/null for public-only, or a valid Route53 hosted zone ID (^Z[A-Z0-9]{10,}$)."
+  }
 }
 
 variable "hosted_public_zone_id" {
