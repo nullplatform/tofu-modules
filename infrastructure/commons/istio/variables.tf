@@ -47,8 +47,8 @@ variable "repository" {
 
 variable "image_hub" {
   type        = string
-  description = "Registry and path Istio images are pulled from, without a tag (e.g., docker.io/istio, or a private mirror such as myregistry.example.com/istio). Sets global.hub, which applies to istiod and to the proxy injected into sidecars and gateways. Null keeps the chart default: docker.io/istio up to 1.29, registry.istio.io/release in 1.30.x, which upstream is decommissioning."
-  default     = null
+  description = "Registry and path Istio images are pulled from, without a tag (e.g., docker.io/istio, or a private mirror such as myregistry.example.com/istio). Sets global.hub, which applies to istiod and to the proxy injected into sidecars and gateways. Defaults to docker.io/istio, where Istio publishes every release. Null keeps the chart default, which in 1.30.x is registry.istio.io/release, retired upstream on 2026-12-16 along with gcr.io/istio-release."
+  default     = "docker.io/istio"
 
   validation {
     condition     = var.image_hub == null || can(regex("^[^\\s/:]+(:[0-9]+)?(/[^\\s/:]+)+$", var.image_hub))
