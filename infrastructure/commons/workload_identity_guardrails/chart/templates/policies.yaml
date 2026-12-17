@@ -1,0 +1,190 @@
+{{- /*
+  The names the scopes give their identity ServiceAccounts:
+    np-scope-<scope id>                    (IAM.IDENTITY scope)
+    np-<application id>-<environment>      (IAM.IDENTITY application)
+*/ -}}
+{{- $scopeRe := "^np-scope-[0-9]+$" -}}
+{{- $sharedRe := "^np-[0-9]+-[a-z0-9]([-a-z0-9]*[a-z0-9])?$" -}}
+{{- $isScope := ternary (printf "variables.sa.metadata.name.matches('%s')" $scopeRe) "false" .Values.scopeIdentity -}}
+{{- $isShared := ternary (printf "variables.sa.metadata.name.matches('%s')" $sharedRe) "false" .Values.sharedIdentity -}}
+{{- $annotations := list -}}
+{{- range .Values.allowedAnnotations }}{{ $annotations = append $annotations (printf "'%s'" .) }}{{ end -}}
+{{- $groups := list -}}
+{{- range .Values.exemptGroups }}{{ $groups = append $groups (printf "'%s'" .) }}{{ end -}}
+# The containers worker manages only the scopes' identity ServiceAccounts.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: np-scope-identity-worker
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["serviceaccounts"]
+  matchConditions:
+    - name: containers-worker
+      expression: "request.userInfo.username == '{{ .Values.workerUsername }}'"
+  variables:
+    - name: sa
+      expression: "request.operation == 'DELETE' ? oldObject : object"
+    - name: isScope
+      expression: "{{ $isScope }}"
+    - name: isShared
+      expression: "{{ $isShared }}"
+    - name: owned
+      expression: >-
+        has(variables.sa.metadata.labels)
+        && 'nullplatform' in variables.sa.metadata.labels && variables.sa.metadata.labels['nullplatform'] == 'true'
+        && 'application_id' in variables.sa.metadata.labels && variables.sa.metadata.labels['application_id'].matches('^[0-9]+$')
+  validations:
+    - expression: >-
+        has(namespaceObject.metadata.labels)
+        {{- range $k, $v := .Values.namespaceLabels }}
+        && '{{ $k }}' in namespaceObject.metadata.labels && namespaceObject.metadata.labels['{{ $k }}'] == '{{ $v }}'
+        {{- end }}
+      message: "the containers worker manages ServiceAccounts only in the scopes' namespaces"
+    - expression: "variables.isScope || variables.isShared"
+      message: "the containers worker manages only ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment>"
+    - expression: "variables.owned"
+      message: "an identity ServiceAccount must carry nullplatform=true and a numeric application_id label"
+    - expression: >-
+        !variables.isScope
+        || ('scope_id' in variables.sa.metadata.labels && variables.sa.metadata.name == 'np-scope-' + variables.sa.metadata.labels['scope_id'])
+      message: "np-scope-<scope id> must carry scope_id=<scope id>"
+    - expression: >-
+        !variables.isShared
+        || ('environment' in variables.sa.metadata.labels
+            && variables.sa.metadata.name == 'np-' + variables.sa.metadata.labels['application_id'] + '-' + variables.sa.metadata.labels['environment'])
+      message: "np-<application id>-<environment> must carry application_id=<application id> and environment=<environment>"
+    - expression: >-
+        !has(variables.sa.metadata.annotations)
+        || variables.sa.metadata.annotations.all(k, k in [{{ join ", " $annotations }}])
+      message: "the containers worker may put only these annotations on an identity ServiceAccount: {{ join ", " .Values.allowedAnnotations }}"
+    - expression: >-
+        request.operation != 'UPDATE'
+        || (has(oldObject.metadata.labels)
+            && 'application_id' in oldObject.metadata.labels
+            && oldObject.metadata.labels['application_id'] == object.metadata.labels['application_id'])
+      message: "the application_id label of an identity ServiceAccount does not change"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: np-scope-identity-worker
+spec:
+  policyName: np-scope-identity-worker
+  validationActions: {{ toJson .Values.validationActions }}
+---
+# Nobody but the containers worker (and exempt groups) issues those names:
+# services grant access to them.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: np-scope-identity-names
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["serviceaccounts"]
+  matchConditions:
+    - name: not-the-containers-worker
+      expression: "request.userInfo.username != '{{ .Values.workerUsername }}'"
+    {{- if $groups }}
+    - name: not-exempt
+      expression: "!has(request.userInfo.groups) || !request.userInfo.groups.exists(g, g in [{{ join ", " $groups }}])"
+    {{- end }}
+  validations:
+    - expression: >-
+        !object.metadata.name.matches('{{ $scopeRe }}') && !object.metadata.name.matches('{{ $sharedRe }}')
+      message: "ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment> are managed by the nullplatform containers worker only"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: np-scope-identity-names
+spec:
+  policyName: np-scope-identity-names
+  validationActions: {{ toJson .Values.validationActions }}
+---
+# The worker labels the namespaces it creates, but does not move those labels
+# on an existing namespace: they decide where it may manage identities.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: np-scope-identity-namespaces
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["namespaces"]
+  matchConditions:
+    - name: containers-worker
+      expression: "request.userInfo.username == '{{ .Values.workerUsername }}'"
+  validations:
+    {{- range $k, $v := .Values.namespaceLabels }}
+    - expression: >-
+        (has(oldObject.metadata.labels) && '{{ $k }}' in oldObject.metadata.labels ? oldObject.metadata.labels['{{ $k }}'] : '')
+        == (has(object.metadata.labels) && '{{ $k }}' in object.metadata.labels ? object.metadata.labels['{{ $k }}'] : '')
+      message: "the containers worker does not change the {{ $k }} label of an existing namespace"
+    {{- end }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: np-scope-identity-namespaces
+spec:
+  policyName: np-scope-identity-namespaces
+  validationActions: {{ toJson .Values.validationActions }}
+---
+# The worker manages Secrets for the scopes, but not ServiceAccount token
+# Secrets nor Helm release records (the scopes do not use Helm; this chart's
+# own record is one), and it does not request ServiceAccount tokens.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: np-scope-identity-tokens
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["secrets"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["serviceaccounts/token"]
+  matchConditions:
+    - name: containers-worker
+      expression: "request.userInfo.username == '{{ .Values.workerUsername }}'"
+  variables:
+    - name: secretType
+      expression: >-
+        request.resource.resource != 'secrets' ? ''
+        : request.operation == 'DELETE' ? (has(oldObject.type) ? oldObject.type : '')
+        : (has(object.type) ? object.type : '')
+  validations:
+    - expression: "request.resource.resource != 'serviceaccounts' || request.subResource != 'token'"
+      message: "the containers worker does not request ServiceAccount tokens"
+    - expression: "variables.secretType != 'kubernetes.io/service-account-token'"
+      message: "the containers worker does not manage ServiceAccount token Secrets"
+    - expression: "variables.secretType != 'helm.sh/release.v1'"
+      message: "the containers worker does not manage Helm release records"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: np-scope-identity-tokens
+spec:
+  policyName: np-scope-identity-tokens
+  validationActions: {{ toJson .Values.validationActions }}
