@@ -408,7 +408,7 @@ run "ingress_stack_defaults_to_istio_and_derives_the_legacy_gateway_api_template
   }
 
   assert {
-    condition     = helm_release.agent.values[0] == file("tests/fixtures/legacy_root_image_values.yaml")
+    condition     = yamldecode(helm_release.agent.values[0]) == yamldecode(file("tests/fixtures/legacy_root_image_values.yaml"))
     error_message = "with a root agent image, the legacy istio templates must live under /root/.np"
   }
 
@@ -427,7 +427,7 @@ run "legacy_template_paths_follow_a_nonroot_image" {
   }
 
   assert {
-    condition     = helm_release.agent.values[0] == file("tests/fixtures/legacy_nonroot_image_values.yaml")
+    condition     = yamldecode(helm_release.agent.values[0]) == yamldecode(file("tests/fixtures/legacy_nonroot_image_values.yaml"))
     error_message = "with a -nonroot agent image, the legacy istio templates must live under /home/agent/.np"
   }
 
@@ -447,7 +447,7 @@ run "agent_np_basepath_overrides_the_derived_one" {
   }
 
   assert {
-    condition     = helm_release.agent.values[0] == file("tests/fixtures/legacy_np_basepath_override_values.yaml")
+    condition     = yamldecode(helm_release.agent.values[0]) == yamldecode(file("tests/fixtures/legacy_np_basepath_override_values.yaml"))
     error_message = "an explicit agent_np_basepath must win over the one image_tag derives"
   }
 }
