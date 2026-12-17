@@ -46,6 +46,8 @@ spec:
         && '{{ $k }}' in namespaceObject.metadata.labels && namespaceObject.metadata.labels['{{ $k }}'] == '{{ $v }}'
         {{- end }}
       message: "the containers worker manages ServiceAccounts only in the scopes' namespaces"
+    - expression: "variables.sa.metadata.namespace != '{{ .Values.workerNamespace }}'"
+      message: "the containers worker does not manage identity ServiceAccounts in its own namespace"
     - expression: "variables.isScope || variables.isShared"
       message: "the containers worker manages only ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment>"
     - expression: "variables.owned"

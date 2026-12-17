@@ -10,7 +10,7 @@ The module installs one helm_release of a local chart (chart/) holding four Vali
 
 ## Features
 
-- np-scope-identity-worker: the worker creates, changes and deletes only ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment>, in namespaces with namespace_labels, whose scope_id, application_id and environment labels match the name, with no annotation but the cloud's own
+- np-scope-identity-worker: the worker creates, changes and deletes only ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment>, in namespaces with namespace_labels other than its own, whose scope_id, application_id and environment labels match the name, with no annotation but the cloud's own
 - np-scope-identity-names: nobody but the worker and exempt_groups creates or changes a ServiceAccount with those names, so the names services grant access to are only issued by the worker
 - np-scope-identity-namespaces: the worker does not move namespace_labels on an existing namespace
 - np-scope-identity-tokens: the worker does not request ServiceAccount tokens, nor manage token Secrets or Helm release records
@@ -77,7 +77,7 @@ logs for warnings, then switch to the default `["Deny"]`.
   "description": "Admission policies that keep the nullplatform containers (k8s scope) worker to the identity ServiceAccounts it is meant to create, on GKE and AKS",
   "architecture": "The module installs one helm_release of a local chart (chart/) holding four ValidatingAdmissionPolicies and their bindings, all cluster-scoped. The inputs become the chart values: the worker's username (system:serviceaccount:<namespace>:<name>), the identity names allowed, the namespace labels, the annotations allowed per cloud and the validation actions. The policies match requests by the worker's username, so they constrain only it, except np-scope-identity-names, which constrains everyone else. The module grants no permission: the worker's RBAC comes with the agent chart.",
   "features": [
-    "np-scope-identity-worker: the worker creates, changes and deletes only ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment>, in namespaces with namespace_labels, whose scope_id, application_id and environment labels match the name, with no annotation but the cloud's own",
+    "np-scope-identity-worker: the worker creates, changes and deletes only ServiceAccounts named np-scope-<scope id> or np-<application id>-<environment>, in namespaces with namespace_labels other than its own, whose scope_id, application_id and environment labels match the name, with no annotation but the cloud's own",
     "np-scope-identity-names: nobody but the worker and exempt_groups creates or changes a ServiceAccount with those names, so the names services grant access to are only issued by the worker",
     "np-scope-identity-namespaces: the worker does not move namespace_labels on an existing namespace",
     "np-scope-identity-tokens: the worker does not request ServiceAccount tokens, nor manage token Secrets or Helm release records",
@@ -131,6 +131,6 @@ logs for warnings, then switch to the default `["Deny"]`.
     }
   ],
   "outputs": [],
-  "hash": "893b20705b6e22ac01b8bb255368913b"
+  "hash": "d02e3e98c82797b252fe1b1ab7d8badd"
 }
 END_AI_METADATA -->

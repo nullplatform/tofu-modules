@@ -14,6 +14,7 @@ locals {
 
   values = {
     workerUsername     = local.worker_username
+    workerNamespace    = var.worker_service_account.namespace
     sharedIdentity     = contains(var.identities, "application")
     scopeIdentity      = contains(var.identities, "scope")
     namespaceLabels    = var.namespace_labels

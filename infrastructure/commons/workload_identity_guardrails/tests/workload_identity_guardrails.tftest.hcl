@@ -19,6 +19,11 @@ run "gke_defaults" {
   }
 
   assert {
+    condition     = yamldecode(helm_release.this.values[0]).workerNamespace == "nullplatform-tools"
+    error_message = "the policies should know the worker's namespace, where it manages no identity"
+  }
+
+  assert {
     condition     = yamldecode(helm_release.this.values[0]).allowedAnnotations == ["kubectl.kubernetes.io/last-applied-configuration"]
     error_message = "on gke the worker may put no cloud annotation"
   }
