@@ -195,7 +195,7 @@ resource "azurerm_policy_definition" "federated_credentials" {
             # Credentials only on the scopes' identities, never on another
             # identity left in the resource group.
             { value = "[${local.parent_identity_name}]", notLike = "np-*" },
-            { field = "${local.credential}/subject", notLike = "system:serviceaccount:*:*" },
+            { field = "${local.credential}/subject", notLike = "system:serviceaccount:*" },
             { value = "[length(${local.subject_parts})]", notEquals = 4 },
             {
               allOf = [
