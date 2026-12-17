@@ -226,6 +226,6 @@ resource "example_resource" "this" {
   "outputs": [
     "notification_channel_id"
   ],
-  "hash": "0836ba5734cd80b70e6c90581b2580ae"
+  "hash": "2aab15a0f45087c30dff15af25994a60"
 }
 END_AI_METADATA -->

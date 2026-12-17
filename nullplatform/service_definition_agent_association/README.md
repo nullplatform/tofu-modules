@@ -179,6 +179,6 @@ resource "example_resource" "this" {
   "outputs": [
     "id"
   ],
-  "hash": "b2f701872e8cb3f574bf3ac3cd623559"
+  "hash": "34b2c6c7194a5f4327da645b248b730b"
 }
 END_AI_METADATA -->

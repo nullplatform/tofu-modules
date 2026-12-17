@@ -164,6 +164,8 @@ module "service_definition_agent_association" {
 }
 ```
 
+`release_name`, `namespace`, `service_account_name` and `tags` identify the agent; `executes_scopes` and `rbac_scope` give the role and access level its RBAC gets.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
@@ -581,7 +583,15 @@ module "service_definition_agent_association" {
       "required": false
     }
   ],
-  "outputs": [],
-  "hash": "2b4fb0d22d956c1c5e1d9ad20dc81aa8"
+  "outputs": [
+    "np_basepath",
+    "release_name",
+    "namespace",
+    "service_account_name",
+    "tags",
+    "executes_scopes",
+    "rbac_scope"
+  ],
+  "hash": "ccbfca095e200f5f37a5543102ed71b8"
 }
 END_AI_METADATA -->
