@@ -21,6 +21,8 @@ resource "helm_release" "this" {
   namespace        = var.release_namespace
   create_namespace = false
   chart            = "${path.module}/chart"
+  # The chart ships with the module: its version is the one in Chart.yaml.
+  version = yamldecode(file("${path.module}/chart/Chart.yaml")).version
 
   values = [yamlencode(local.values)]
 }
