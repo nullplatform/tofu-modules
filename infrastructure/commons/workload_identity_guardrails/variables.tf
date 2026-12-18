@@ -59,9 +59,8 @@ variable "exempt_groups" {
 }
 
 variable "validation_actions" {
-  description = "What the policies do with a request they refuse: [\"Deny\"] (default), or [\"Warn\", \"Audit\"] to roll them out first without refusing anything."
+  description = "What the policies do with a request they refuse: [\"Deny\"] refuses it, [\"Warn\", \"Audit\"] only reports it, to roll them out first. No default: choose one."
   type        = list(string)
-  default     = ["Deny"]
 
   validation {
     condition     = length(var.validation_actions) > 0 && alltrue([for a in var.validation_actions : contains(["Deny", "Warn", "Audit"], a)]) && !(contains(var.validation_actions, "Deny") && contains(var.validation_actions, "Warn"))

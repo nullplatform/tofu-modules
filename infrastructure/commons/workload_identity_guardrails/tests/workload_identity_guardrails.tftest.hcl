@@ -3,6 +3,7 @@ mock_provider "helm" {}
 variables {
   worker_service_account = { name = "np-worker-containers", namespace = "nullplatform-tools" }
   cloud                  = "gke"
+  validation_actions     = ["Deny"]
 }
 
 run "gke_defaults" {

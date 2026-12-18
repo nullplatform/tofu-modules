@@ -25,11 +25,14 @@ module "workload_identity_guardrails" {
   # The ServiceAccount the containers worker runs as (nullplatform/agent worker_service_accounts).
   worker_service_account = { name = "np-worker-containers", namespace = "nullplatform-tools" }
   cloud                  = "gke" # or "aks"
+
+  # Required. ["Warn", "Audit"] reports without refusing; ["Deny"] refuses.
+  validation_actions = ["Warn", "Audit"]
 }
 ```
 
-Roll it out with `validation_actions = ["Warn", "Audit"]` first, check the API server audit log and the worker's
-logs for warnings, then switch to the default `["Deny"]`.
+`validation_actions` has no default: each installation chooses. Roll it out with `["Warn", "Audit"]` first, check
+the API server audit log and the worker's logs for warnings, then switch to `["Deny"]`.
 
 ## Requirements
 
@@ -67,7 +70,7 @@ logs for warnings, then switch to the default `["Deny"]`.
 | <a name="input_namespace_labels"></a> [namespace\_labels](#input\_namespace\_labels) | Labels a namespace must carry for the worker to manage identity ServiceAccounts in it. nullplatform/scopes labels the namespaces it creates nullplatform=true. | `map(string)` | `{ "nullplatform": "true" }` | no |
 | <a name="input_release_name"></a> [release\_name](#input\_release\_name) | Name of the Helm release that holds the policies. | `string` | `"np-workload-identity-guardrails"` | no |
 | <a name="input_release_namespace"></a> [release\_namespace](#input\_release\_namespace) | Namespace of the Helm release record. The policies themselves are cluster-scoped. Keep it out of reach of the worker's RBAC where possible; the policies also stop the worker from changing Helm release records. | `string` | `"kube-system"` | no |
-| <a name="input_validation_actions"></a> [validation\_actions](#input\_validation\_actions) | What the policies do with a request they refuse: ["Deny"] (default), or ["Warn", "Audit"] to roll them out first without refusing anything. | `list(string)` | `["Deny"]` | no |
+| <a name="input_validation_actions"></a> [validation\_actions](#input\_validation\_actions) | What the policies do with a request they refuse: ["Deny"] refuses it, ["Warn", "Audit"] only reports it, to roll them out first. No default: choose one. | `list(string)` | n/a | yes |
 | <a name="input_worker_service_account"></a> [worker\_service\_account](#input\_worker\_service\_account) | Kubernetes ServiceAccount the containers (k8s scope) worker runs as. It is the only principal allowed to manage the scopes' identity ServiceAccounts, and only those. | `object({ name = string, namespace = string })` | n/a | yes |
 <!-- END_TF_DOCS -->
 
@@ -116,8 +119,8 @@ logs for warnings, then switch to the default `["Deny"]`.
     },
     {
       "name": "validation_actions",
-      "description": "What the policies do with a request they refuse: [\"Deny\"] (default), or [\"Warn\", \"Audit\"] to roll them out first without refusing anything.",
-      "required": false
+      "description": "What the policies do with a request they refuse: [\"Deny\"] refuses it, [\"Warn\", \"Audit\"] only reports it, to roll them out first. No default: choose one.",
+      "required": true
     },
     {
       "name": "release_name",
@@ -131,6 +134,6 @@ logs for warnings, then switch to the default `["Deny"]`.
     }
   ],
   "outputs": [],
-  "hash": "d7dce26feacbc38cc9c65f7cb579aae0"
+  "hash": "17105853dab70bbd9bf1e0d4bf04b7d2"
 }
 END_AI_METADATA -->

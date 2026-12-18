@@ -29,6 +29,10 @@ module "scope_identities" {
   location            = "your-location"
   worker_principal_id = "your-worker-principal-id"
   oidc_issuer_urls    = ["your-cluster-oidc-issuer-url"]
+
+  # Required. Audit reports without refusing (use it first on a resource group
+  # that already has identities); Deny refuses.
+  policy_effect = "Audit"
 }
 ```
 
@@ -132,8 +136,8 @@ The policies apply to requests that create or update identities and credentials.
     },
     {
       "name": "policy_effect",
-      "description": "Effect of the policies on identities and federated credentials that do not follow the rules: Deny refuses the request, Audit only reports it (to roll out on a resource group that already has identities), Disabled turns them off",
-      "required": false
+      "description": "Effect of the policies on identities and federated credentials that do not follow the rules: Deny refuses the request, Audit only reports it (to roll out on a resource group that already has identities), Disabled turns them off. No default: choose one",
+      "required": true
     },
     {
       "name": "tags",
@@ -150,6 +154,6 @@ The policies apply to requests that create or update identities and credentials.
     "policy_definition_ids",
     "policy_assignment_ids"
   ],
-  "hash": "a9675951ccc728b761123d4e9b7c5f5a"
+  "hash": "2295267369512060c599bbec2bc034b1"
 }
 END_AI_METADATA -->

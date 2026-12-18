@@ -57,8 +57,7 @@ variable "worker_reads_resource_group" {
 
 variable "policy_effect" {
   type        = string
-  description = "Effect of the policies on identities and federated credentials that do not follow the rules: Deny refuses the request, Audit only reports it (to roll out on a resource group that already has identities), Disabled turns them off"
-  default     = "Deny"
+  description = "Effect of the policies on identities and federated credentials that do not follow the rules: Deny refuses the request, Audit only reports it (to roll out on a resource group that already has identities), Disabled turns them off. No default: choose one"
 
   validation {
     condition     = contains(["Deny", "Audit", "Disabled"], var.policy_effect)

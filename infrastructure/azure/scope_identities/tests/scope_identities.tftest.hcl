@@ -30,6 +30,7 @@ variables {
   location            = "eastus2"
   worker_principal_id = "00000000-0000-0000-0000-000000000002"
   oidc_issuer_urls    = ["https://oidc.example.com/00000000-0000-0000-0000-000000000000/"]
+  policy_effect       = "Deny"
 }
 
 run "creates_resource_group_and_assigns_the_role_on_it" {
