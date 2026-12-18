@@ -186,8 +186,7 @@ locals {
   # in var.worker_k8s_packages, so every one of those workers boots with the
   # same variables.
   #
-  # With the default, var.worker_k8s_packages = ["containers"], the result is
-  # a single patch:
+  # With var.worker_k8s_packages = ["containers"] the result is a single patch:
   #
   #   - target: { package: containers }
   #     merge:
@@ -321,6 +320,7 @@ locals {
     rbac_scope             = var.rbac_scope == null ? "" : var.rbac_scope
     rbac_additional_ns     = var.rbac_additional_namespaces
     rbac_rules             = local.rbac_rules
+    rbac_namespace_roles   = local.rbac_namespace_roles
     pod_labels             = local.pod_labels
     azure_sa_client_id     = local.azure_sa_client_id
     worker_orchestrator    = var.worker_orchestrator
@@ -356,6 +356,17 @@ locals {
 
   rbac_rules = [for rule in var.rbac_rules : { for k, v in rule : k => v if v != null }]
 
+  rbac_namespace_roles = [for nr in var.rbac_namespace_roles : merge(
+    { namespaces = nr.namespaces },
+    length(nr.rules) > 0 ? { rules = [for rule in nr.rules : { for k, v in rule : k => v if v != null }] } : {},
+  )]
+
+  # ServiceAccounts that create their own RoleBinding in labeled namespaces.
+  labeled_service_accounts = concat(
+    var.rbac_scope == "labeled" ? ["the agent (rbac_scope)"] : [],
+    [for sa in var.worker_service_accounts : sa.name if sa.scope == "labeled"],
+  )
+
   worker_service_accounts = [
     for sa in var.worker_service_accounts : merge(
       {
@@ -373,6 +384,10 @@ locals {
       },
       sa.azure_client_id != null ? { podLabels = { "azure.workload.identity/use" = "true" } } : {},
       length(sa.additional_namespaces) > 0 ? { additionalNamespaces = sa.additional_namespaces } : {},
+      length(sa.namespace_roles) > 0 ? { namespaceRoles = [for nr in sa.namespace_roles : merge(
+        { namespaces = nr.namespaces },
+        length(nr.rules) > 0 ? { rules = [for rule in nr.rules : { for k, v in rule : k => v if v != null }] } : {},
+      )] } : {},
       length(sa.rules) > 0 ? { rules = [for rule in sa.rules : { for k, v in rule : k => v if v != null }] } : {},
     )
   ]

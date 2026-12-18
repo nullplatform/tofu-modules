@@ -103,18 +103,20 @@ variable "worker_orchestrated_packages" {
 #
 # The k8s scope is configured through env vars (DNS_TYPE, K8S_NAMESPACE, the
 # template paths, CLUSTER_NAME, ...). The module injects those vars into the
-# worker pod of every package listed here. "containers" is the k8s scope
-# itself. Other packages run the same k8s code from their own image with a
-# few steps replaced (scheduled-task, containers-datadog); they read the same
-# vars, so they belong in this list too.
+# worker pod of every package listed here.
 #
-#   worker_k8s_packages = ["containers", "scheduled-task"]
+# The slug depends on where the package comes from: the global packages are
+# np-containers, np-containers-on-premise and np-scheduled-task; a copy that the
+# organization registered itself usually is containers or scheduled-task. The
+# default lists both, and a slug the organization does not use has no effect.
+# Other packages that run the same k8s code with a few steps replaced (e.g.
+# containers-datadog) read the same vars: add them to the list.
 #
 # Packages not listed here (s3, rds, lambda, ...) do not get these vars.
 variable "worker_k8s_packages" {
-  description = "Package slugs whose worker runs the k8s scope and must receive its env vars (DNS_TYPE, K8S_NAMESPACE, template paths, CLUSTER_NAME, extra_envs). Add every package that runs the k8s scope code, e.g. [\"containers\", \"scheduled-task\"]."
+  description = "Package slugs whose worker runs the k8s scope and must receive its env vars (DNS_TYPE, K8S_NAMESPACE, template paths, CLUSTER_NAME, extra_envs). The default covers the global packages (np-containers, np-containers-on-premise, np-scheduled-task) and the usual slugs of an organization's own copies (containers, scheduled-task)."
   type        = list(string)
-  default     = ["containers"]
+  default     = ["np-containers", "np-containers-on-premise", "np-scheduled-task", "containers", "scheduled-task"]
 }
 
 # Name of the Kubernetes cluster the scopes are deployed to.
@@ -644,13 +646,13 @@ variable "command_executor_debug" {
 ################################################################################
 
 variable "rbac_scope" {
-  description = "Where the agent's RBAC rules apply: \"namespace\" (a Role in var.namespace and in each of rbac_additional_namespaces) or \"cluster\" (a ClusterRole). Null lets the chart decide: namespace when the agent only orchestrates workers, cluster when it runs scopes itself (agent_repo set, or workers listed in worker_orchestrated_packages that share its ServiceAccount). Requires chart >= 5.0.0."
+  description = "Where the agent's RBAC rules apply: \"namespace\" (a Role in var.namespace and in each of rbac_additional_namespaces) \"cluster\" (a ClusterRole), or \"labeled\" (only namespaces labeled nullplatform=true: the ServiceAccount creates its own RoleBinding in each one; needs admission_policy.create, chart >= 5.2.0 and an agent that runs scopes; label first the namespaces nullplatform did not create where scopes run, and workload_namespace). Null lets the chart decide: namespace when the agent only orchestrates workers, cluster when it runs scopes itself (agent_repo set, or workers listed in worker_orchestrated_packages that share its ServiceAccount). Requires chart >= 5.0.0."
   type        = string
   default     = null
 
   validation {
-    condition     = var.rbac_scope == null ? true : contains(["namespace", "cluster"], var.rbac_scope)
-    error_message = "rbac_scope must be \"namespace\" or \"cluster\"."
+    condition     = var.rbac_scope == null ? true : contains(["namespace", "cluster", "labeled"], var.rbac_scope)
+    error_message = "rbac_scope must be \"namespace\", \"cluster\" or \"labeled\"."
   }
 }
 
@@ -658,6 +660,20 @@ variable "rbac_additional_namespaces" {
   description = "Extra namespaces the agent's rules also apply to when rbac_scope is \"namespace\", e.g. the workload namespace (workload_namespace) and the gateway namespace. Requires chart >= 5.0.0."
   type        = list(string)
   default     = []
+}
+
+variable "rbac_namespace_roles" {
+  description = "Roles of the agent in namespaces without the nullplatform=true label when rbac_scope is \"labeled\", e.g. [{ namespaces = [\"gateways\"] }]. Empty rules grants get on gateways, services and ingresses. The namespaces must exist. Requires chart >= 5.2.0."
+  type = list(object({
+    namespaces = list(string)
+    rules = optional(list(object({
+      apiGroups     = list(string)
+      resources     = list(string)
+      verbs         = list(string)
+      resourceNames = optional(list(string))
+    })), [])
+  }))
+  default = []
 }
 
 variable "rbac_rules" {
@@ -680,8 +696,20 @@ variable "worker_service_accounts" {
     (Workload Identity, also labels the pod) or gcp_service_account; extra
     annotations are merged on top. `scope` "cluster" (default) binds `rules`
     with a ClusterRole, "namespace" binds them in the worker namespace and in
-    `additional_namespaces`. Empty `rules` uses the rules the nullplatform/scopes
-    scripts need. A package cannot also be in worker_orchestrated_packages.
+    `additional_namespaces`, "labeled" binds them only in namespaces labeled
+    nullplatform=true, where the ServiceAccount creates its own RoleBinding, and
+    adds `namespace_roles` in namespaces without the label (empty `rules` there:
+    get on gateways, services and ingresses). "labeled" needs
+    admission_policy.create and chart >= 5.2.0, and only one ServiceAccount can
+    have it: give it every package that creates namespaces. WARNING: label
+    first every namespace nullplatform did not create where scopes run, and
+    workload_namespace (the deploy lock's): the plan warns while "labeled" is set. Empty `rules` uses
+    the rules the nullplatform/scopes scripts need. A package cannot also be in
+    worker_orchestrated_packages.
+
+    `packages` are package slugs: np-containers for the global package,
+    containers for a copy the organization registered itself. A worker whose
+    slug is not listed runs with the namespace's default ServiceAccount.
 
     The IAM role's trust policy must allow
     system:serviceaccount:<worker namespace>:<name>; with
@@ -691,10 +719,19 @@ variable "worker_service_accounts" {
     Example:
       worker_service_accounts = [{
         name                  = "np-worker-containers"
-        packages              = ["containers", "scheduled-task"]
+        packages              = ["np-containers", "np-scheduled-task"]
         aws_iam_role_arn      = "arn:aws:iam::123456789012:role/np-worker-containers"
         scope                 = "namespace"
         additional_namespaces = ["nullplatform", "gateways"]
+      }]
+
+    Example, only namespaces labeled nullplatform=true:
+      admission_policy = { create = true }
+      worker_service_accounts = [{
+        name            = "np-worker-containers"
+        packages        = ["np-containers", "np-scheduled-task"]
+        scope           = "labeled"
+        namespace_roles = [{ namespaces = ["gateways"] }]
       }]
   EOT
   type = list(object({
@@ -706,6 +743,15 @@ variable "worker_service_accounts" {
     annotations           = optional(map(string), {})
     scope                 = optional(string, "cluster")
     additional_namespaces = optional(list(string), [])
+    namespace_roles = optional(list(object({
+      namespaces = list(string)
+      rules = optional(list(object({
+        apiGroups     = list(string)
+        resources     = list(string)
+        verbs         = list(string)
+        resourceNames = optional(list(string))
+      })), [])
+    })), [])
     rules = optional(list(object({
       apiGroups     = list(string)
       resources     = list(string)
@@ -716,8 +762,8 @@ variable "worker_service_accounts" {
   default = []
 
   validation {
-    condition     = alltrue([for sa in var.worker_service_accounts : contains(["namespace", "cluster"], sa.scope)])
-    error_message = "worker_service_accounts[*].scope must be \"namespace\" or \"cluster\"."
+    condition     = alltrue([for sa in var.worker_service_accounts : contains(["namespace", "cluster", "labeled"], sa.scope)])
+    error_message = "worker_service_accounts[*].scope must be \"namespace\", \"cluster\" or \"labeled\"."
   }
 
   validation {

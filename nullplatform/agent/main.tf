@@ -64,6 +64,40 @@ resource "terraform_data" "cross_variable_validation" {
       condition     = length(setintersection(toset(var.worker_orchestrated_packages), toset(flatten([for sa in var.worker_service_accounts : sa.packages])))) == 0
       error_message = "A package cannot be in worker_orchestrated_packages and in worker_service_accounts: remove it from worker_orchestrated_packages to run it with its own ServiceAccount."
     }
+    precondition {
+      condition     = length(local.labeled_service_accounts) <= 1
+      error_message = "Only one ServiceAccount can have scope \"labeled\", and it is set on ${join(", ", local.labeled_service_accounts)}. Run every package that creates namespaces with the same one."
+    }
+    precondition {
+      condition     = length(local.labeled_service_accounts) == 0 || var.admission_policy.create
+      error_message = "scope \"labeled\" needs admission_policy.create = true: RBAC cannot limit where a ServiceAccount creates RoleBindings, the admission policy does."
+    }
+    precondition {
+      # Earlier charts do not know the scope.
+      condition = length(local.labeled_service_accounts) == 0 || try(
+        tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[0]) > 5 ||
+        (tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[0]) == 5 &&
+        tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[1]) >= 2),
+        false
+      )
+      error_message = "scope \"labeled\" needs nullplatform_agent_helm_version 5.2.0 or later."
+    }
+    precondition {
+      condition     = var.rbac_scope != "labeled" || local.executes_scopes || length(var.rbac_rules) > 0
+      error_message = "rbac_scope \"labeled\" has nothing to grant: the agent does not run scopes. Set scope = \"labeled\" on the worker_service_accounts entry that runs them."
+    }
+    precondition {
+      condition     = length([for sa in var.worker_service_accounts : sa if sa.scope == "labeled"]) == 0 || !local.executes_scopes || coalesce(var.rbac_scope, "cluster") != "cluster"
+      error_message = "A worker has scope \"labeled\" but the agent still runs scopes with cluster-wide rules. Empty worker_orchestrated_packages and agent_repo, or set rbac_scope = \"namespace\"."
+    }
+    precondition {
+      condition     = length(var.rbac_namespace_roles) == 0 || var.rbac_scope == "labeled"
+      error_message = "rbac_namespace_roles only applies when rbac_scope is \"labeled\"."
+    }
+    precondition {
+      condition     = alltrue([for sa in var.worker_service_accounts : length(sa.namespace_roles) == 0 || sa.scope == "labeled"])
+      error_message = "worker_service_accounts[*].namespace_roles only applies when scope is \"labeled\"."
+    }
   }
 }
 
@@ -92,5 +126,13 @@ resource "helm_release" "agent" {
 
   lifecycle {
     replace_triggered_by = [terraform_data.api_key_trigger]
+  }
+}
+
+# A warning, not an error: the module cannot see which namespaces are labeled.
+check "labeled_scope_needs_labeled_namespaces" {
+  assert {
+    condition     = length(local.labeled_service_accounts) == 0
+    error_message = "WARNING: scope \"labeled\" is set on ${join(", ", local.labeled_service_accounts)}: it runs scopes with permissions only in namespaces labeled nullplatform=true. Namespaces created by nullplatform carry the label. Label the ones it did not create, where scopes run or the deploy lock is kept (workload_namespace, \"${coalesce(var.workload_namespace, "nullplatform")}\"): kubectl label namespace <namespace> nullplatform=true. The Helm release notes list the ones found without the label."
   }
 }
