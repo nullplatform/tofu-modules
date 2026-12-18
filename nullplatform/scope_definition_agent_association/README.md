@@ -31,6 +31,14 @@ module "scope_definition_agent_association" {
 }
 ```
 
+### Matching the agent image
+
+With `worker_orchestrator = false` the channel cmdline points at the agent's clone. Its home differs by image (`/root/.np`, or `/home/agent/.np` for `-nonroot` tags), so wire it from the agent module:
+
+```hcl
+  repo_path = "${module.agent.np_basepath}/nullplatform/scopes"
+```
+
 ## Using Outputs
 
 ```hcl
@@ -218,6 +226,6 @@ resource "example_resource" "this" {
   "outputs": [
     "notification_channel_id"
   ],
-  "hash": "0836ba5734cd80b70e6c90581b2580ae"
+  "hash": "2aab15a0f45087c30dff15af25994a60"
 }
 END_AI_METADATA -->
