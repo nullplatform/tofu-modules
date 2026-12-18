@@ -95,8 +95,8 @@ resource "terraform_data" "cross_variable_validation" {
       error_message = "rbac_scope \"labeled\" has no effect while worker_service_accounts ${join(", ", [for sa in var.worker_service_accounts : sa.name if sa.scope != "labeled" && length(sa.rules) == 0])} keep the scopes rules (empty rules). Remove those entries so their packages run with the agent's ServiceAccount, or set scope = \"labeled\" on the entry instead of rbac_scope."
     }
     precondition {
-      condition     = length(local.labeled_service_accounts) == 0 || !(contains(["default", "nullplatform-tools", var.namespace], coalesce(var.workload_namespace, "nullplatform")) || startswith(coalesce(var.workload_namespace, "nullplatform"), "kube-"))
-      error_message = "scope \"labeled\" cannot keep the deploy lock in workload_namespace \"${coalesce(var.workload_namespace, "nullplatform")}\": it is reserved, so the ServiceAccount cannot bind itself there. Use a namespace where scopes run, labeled nullplatform=true."
+      condition     = length(local.labeled_service_accounts) == 0 || length(local.reserved_lock_namespaces) == 0
+      error_message = "scope \"labeled\" cannot keep the deploy lock in ${join(", ", local.reserved_lock_namespaces)} (workload_namespace, or K8S_NAMESPACE / NP_DEPLOY_LOCK_NAMESPACE in extra_envs or worker patches): it is reserved, so the ServiceAccount cannot bind itself there. Use a namespace where scopes run, labeled nullplatform=true."
     }
     precondition {
       condition     = length(var.rbac_namespace_roles) == 0 || var.rbac_scope == "labeled"

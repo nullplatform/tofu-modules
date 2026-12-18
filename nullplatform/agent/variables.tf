@@ -673,7 +673,8 @@ variable "rbac_namespace_roles" {
       resourceNames = optional(list(string))
     })), [])
   }))
-  default = []
+  default  = []
+  nullable = false
 
   validation {
     condition     = alltrue([for nr in var.rbac_namespace_roles : length(nr.namespaces) > 0])
@@ -809,8 +810,14 @@ variable "admission_policy" {
     the agent namespace (where workers run) and the workload namespace (where
     the k8s scope keeps its deploy lock): nullplatform/base labels both
     defaults. `reserved_namespaces` adds names the agent cannot create, besides
-    default, kube-*, nullplatform-tools, the agent namespace and the worker
-    namespaces.
+    default, kube-*, `tools_namespace`, the agent namespace and the worker
+    namespaces; with scope "labeled" also gateways, openshift-* and the
+    namespace_roles namespaces. `tools_namespace` is nullplatform/base's
+    namespace (set it if renamed there): when the agent does not run in it, the
+    agent and its workers cannot write in it. With scope "labeled",
+    `namespace_labels` and `namespace_annotations` list the extra keys a
+    namespace created by the agent or its workers may carry (nullplatform/scopes
+    only sets nullplatform=true).
     `allowed_writes` allows writes in namespaces without the label, only on
     objects whose nullplatform.com/managed-by label has one of the `managed_by`
     values, e.g. the Istio policies endpoint-exposer manages in the gateway
@@ -832,8 +839,11 @@ variable "admission_policy" {
       }
   EOT
   type = object({
-    create              = optional(bool, false)
-    reserved_namespaces = optional(list(string), [])
+    create                = optional(bool, false)
+    reserved_namespaces   = optional(list(string), [])
+    tools_namespace       = optional(string, "nullplatform-tools")
+    namespace_labels      = optional(list(string), [])
+    namespace_annotations = optional(list(string), [])
     allowed_writes = optional(list(object({
       namespaces       = list(string)
       api_groups       = list(string)
