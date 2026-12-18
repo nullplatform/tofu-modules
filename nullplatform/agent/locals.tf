@@ -186,7 +186,8 @@ locals {
   # in var.worker_k8s_packages, so every one of those workers boots with the
   # same variables.
   #
-  # With var.worker_k8s_packages = ["containers"] the result is a single patch:
+  # With the default, var.worker_k8s_packages = ["containers"], the result is
+  # a single patch:
   #
   #   - target: { package: containers }
   #     merge:
@@ -320,7 +321,7 @@ locals {
     rbac_scope             = var.rbac_scope == null ? "" : var.rbac_scope
     rbac_additional_ns     = var.rbac_additional_namespaces
     rbac_rules             = local.rbac_rules
-    rbac_namespace_roles   = local.rbac_namespace_roles
+    rbac_gateway_ns        = var.rbac_gateway_namespaces
     pod_labels             = local.pod_labels
     azure_sa_client_id     = local.azure_sa_client_id
     worker_orchestrator    = var.worker_orchestrator
@@ -340,9 +341,6 @@ locals {
     topology_spread        = local.topology_spread
     admission_policy = merge(var.admission_policy, {
       # The chart's keys are camelCase
-      tools_namespace       = var.admission_policy.tools_namespace
-      namespace_labels      = var.admission_policy.namespace_labels
-      namespace_annotations = var.admission_policy.namespace_annotations
       allowed_writes = [for w in var.admission_policy.allowed_writes : {
         namespaces      = w.namespaces
         apiGroups       = w.api_groups
@@ -354,47 +352,10 @@ locals {
   })
 }
 
-# What the chart reserves in its admission policy, to refuse at plan time a
-# deploy lock the labeled ServiceAccount could never bind itself in. Mirrors
-# the chart's agent.lockNamespaces and the policy's reserved names.
-locals {
-  # The chart's own namespace value, which this module leaves at its default
-  chart_agent_namespace = "nullplatform-tools"
-  worker_namespaces = distinct(compact(concat(
-    [try(var.worker.namespace, null) != null && try(var.worker.namespace, "") != "" ? var.worker.namespace : local.chart_agent_namespace],
-    [for p in concat(try(var.worker.pins, []), try(var.worker.rules, [])) : try(p.namespace, "")],
-  )))
-  reserved_namespaces = distinct(concat(
-    ["default", var.admission_policy.tools_namespace, local.chart_agent_namespace],
-    local.worker_namespaces,
-    var.admission_policy.reserved_namespaces,
-    length(local.labeled_service_accounts) > 0 ? concat(["gateways"], flatten([for nr in concat(var.rbac_namespace_roles, flatten([for sa in var.worker_service_accounts : sa.namespace_roles])) : nr.namespaces])) : [],
-  ))
-  reserved_prefixes = ["kube-", "openshift-"]
-
-  # Env the deploy lock namespace is read from: the agent config, then every
-  # worker patch (the chart only reads patches when workers are enabled)
-  lock_env_sources = concat(
-    # Only the two namespace keys, unmarked: all_config also holds the API key
-    [{ for k in ["NP_DEPLOY_LOCK_NAMESPACE", "K8S_NAMESPACE"] : k => try(nonsensitive(tostring(local.all_config[k])), tostring(local.all_config[k])) if can(tostring(local.all_config[k])) }],
-    var.worker_orchestrator ? flatten([for p in local.worker_final.patches : [
-      for c in try(p.merge.spec.containers, []) : { for e in try(c.env, []) : e.name => tostring(e.value) if try(e.value, null) != null && try(tostring(e.value), "") != "" }
-    ]]) : [],
-  )
-  lock_namespaces_found    = distinct(compact([for s in local.lock_env_sources : lookup(s, "NP_DEPLOY_LOCK_NAMESPACE", "") != "" ? s["NP_DEPLOY_LOCK_NAMESPACE"] : lookup(s, "K8S_NAMESPACE", "")]))
-  lock_namespaces          = length(local.lock_namespaces_found) > 0 ? local.lock_namespaces_found : ["nullplatform"]
-  reserved_lock_namespaces = [for ns in local.lock_namespaces : ns if contains(local.reserved_namespaces, ns) || anytrue([for p in local.reserved_prefixes : startswith(ns, p)])]
-}
-
 locals {
   executes_scopes = length(var.agent_repo) > 0 || (var.worker_orchestrator && length(var.worker_orchestrated_packages) > 0)
 
   rbac_rules = [for rule in var.rbac_rules : { for k, v in rule : k => v if v != null }]
-
-  rbac_namespace_roles = [for nr in var.rbac_namespace_roles : merge(
-    { namespaces = nr.namespaces },
-    length(nr.rules) > 0 ? { rules = [for rule in nr.rules : { for k, v in rule : k => v if v != null }] } : {},
-  )]
 
   # ServiceAccounts that create their own RoleBinding in labeled namespaces.
   labeled_service_accounts = concat(
@@ -419,10 +380,7 @@ locals {
       },
       sa.azure_client_id != null ? { podLabels = { "azure.workload.identity/use" = "true" } } : {},
       length(sa.additional_namespaces) > 0 ? { additionalNamespaces = sa.additional_namespaces } : {},
-      length(sa.namespace_roles) > 0 ? { namespaceRoles = [for nr in sa.namespace_roles : merge(
-        { namespaces = nr.namespaces },
-        length(nr.rules) > 0 ? { rules = [for rule in nr.rules : { for k, v in rule : k => v if v != null }] } : {},
-      )] } : {},
+      length(sa.gateway_namespaces) > 0 ? { gatewayNamespaces = sa.gateway_namespaces } : {},
       length(sa.rules) > 0 ? { rules = [for rule in sa.rules : { for k, v in rule : k => v if v != null }] } : {},
     )
   ]

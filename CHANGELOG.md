@@ -12,8 +12,7 @@
 * **agent:** `worker_service_accounts` runs each package's worker with its own ServiceAccount, RBAC and cloud identity. Requires chart >= 5.0.0
 * **container_orchestration/eks:** `alb_autocreate_enabled`, `alb_autocreate_name_prefix` and `alb_autocreate_timeout_seconds` turn on ALB autocreation for k8s scopes from the provider
 * **eks:** the vpc-cni addon enforces Kubernetes NetworkPolicies (`enable_network_policy`, on by default). NetworkPolicies already in the cluster start being enforced
-* **agent:** `rbac_scope` and `worker_service_accounts[*].scope` accept `"labeled"`: the ServiceAccount that runs scopes gets the scopes permissions only in namespaces labeled `nullplatform=true`. Adds `rbac_namespace_roles` / `namespace_roles` (read-only Roles in namespaces without the label), `labeled_namespaces_ready`, and `admission_policy.tools_namespace`, `namespace_labels` and `namespace_annotations`. Requires chart >= 5.2.0 and `admission_policy.create`
-* **agent:** `worker_k8s_packages` defaults to `containers`, `scheduled-task`, `np-containers`, `np-containers-on-premise` and `np-scheduled-task`. With `worker_orchestrator = true`, workers of those packages start receiving the k8s settings (a Helm values change in the plan); set `worker_k8s_packages = ["containers"]` to keep the previous values
+* **agent:** `rbac_scope` and `worker_service_accounts[*].scope` accept `"labeled"`: the ServiceAccount that runs scopes gets the scopes permissions only in namespaces labeled `nullplatform=true`. Adds `rbac_gateway_namespaces` / `gateway_namespaces` (namespaces without the label where it reads the gateways) and `labeled_namespaces_ready`. Requires chart >= 5.2.0 and `admission_policy.create`
 
 ### Bug Fixes
 

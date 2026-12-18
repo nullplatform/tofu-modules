@@ -103,20 +103,18 @@ variable "worker_orchestrated_packages" {
 #
 # The k8s scope is configured through env vars (DNS_TYPE, K8S_NAMESPACE, the
 # template paths, CLUSTER_NAME, ...). The module injects those vars into the
-# worker pod of every package listed here.
+# worker pod of every package listed here. "containers" is the k8s scope
+# itself. Other packages run the same k8s code from their own image with a
+# few steps replaced (scheduled-task, containers-datadog); they read the same
+# vars, so they belong in this list too.
 #
-# The slug depends on where the package comes from: the global packages are
-# np-containers, np-containers-on-premise and np-scheduled-task; a copy that the
-# organization registered itself usually is containers or scheduled-task. The
-# default lists both, and a slug the organization does not use has no effect.
-# Other packages that run the same k8s code with a few steps replaced (e.g.
-# containers-datadog) read the same vars: add them to the list.
+#   worker_k8s_packages = ["containers", "scheduled-task"]
 #
 # Packages not listed here (s3, rds, lambda, ...) do not get these vars.
 variable "worker_k8s_packages" {
-  description = "Package slugs whose worker runs the k8s scope and must receive its env vars (DNS_TYPE, K8S_NAMESPACE, template paths, CLUSTER_NAME, extra_envs). The default covers the global packages (np-containers, np-containers-on-premise, np-scheduled-task) and the usual slugs of an organization's own copies (containers, scheduled-task)."
+  description = "Package slugs whose worker runs the k8s scope and must receive its env vars (DNS_TYPE, K8S_NAMESPACE, template paths, CLUSTER_NAME, extra_envs). Add every package that runs the k8s scope code, e.g. [\"containers\", \"scheduled-task\"]."
   type        = list(string)
-  default     = ["np-containers", "np-containers-on-premise", "np-scheduled-task", "containers", "scheduled-task"]
+  default     = ["containers"]
 }
 
 # Name of the Kubernetes cluster the scopes are deployed to.
@@ -662,24 +660,11 @@ variable "rbac_additional_namespaces" {
   default     = []
 }
 
-variable "rbac_namespace_roles" {
-  description = "Roles of the agent in namespaces without the nullplatform=true label when rbac_scope is \"labeled\", e.g. [{ namespaces = [\"gateways\"] }]. Empty rules grants get on gateways, services and ingresses. The namespaces must exist. Requires chart >= 5.2.0."
-  type = list(object({
-    namespaces = list(string)
-    rules = optional(list(object({
-      apiGroups     = list(string)
-      resources     = list(string)
-      verbs         = list(string)
-      resourceNames = optional(list(string))
-    })), [])
-  }))
-  default  = []
-  nullable = false
-
-  validation {
-    condition     = alltrue([for nr in var.rbac_namespace_roles : length(nr.namespaces) > 0])
-    error_message = "rbac_namespace_roles[*].namespaces cannot be empty."
-  }
+variable "rbac_gateway_namespaces" {
+  description = "Namespaces without the nullplatform=true label where the agent reads the gateways (get on gateways, services and ingresses) when rbac_scope is \"labeled\", e.g. [\"gateways\"]. They must exist. Requires chart >= 5.2.0."
+  type        = list(string)
+  default     = []
+  nullable    = false
 }
 
 variable "labeled_namespaces_ready" {
@@ -710,16 +695,16 @@ variable "worker_service_accounts" {
     with a ClusterRole, "namespace" binds them in the worker namespace and in
     `additional_namespaces`, "labeled" binds them only in namespaces labeled
     nullplatform=true, where the ServiceAccount creates its own RoleBinding, and
-    adds `namespace_roles` in namespaces without the label (empty `rules` there:
-    get on gateways, services and ingresses). "labeled" needs
+    adds get on gateways, services and ingresses in `gateway_namespaces`, which
+    do not carry the label. "labeled" needs
     admission_policy.create and chart >= 5.2.0, and only one ServiceAccount can
     have it: give it every package that creates namespaces. WARNING: label
     first every namespace nullplatform did not create where scopes run, and
     workload_namespace (the deploy lock's, which cannot be default,
     nullplatform-tools or the agent namespace); the plan warns until
     labeled_namespaces_ready = true. Empty `rules` uses
-    the rules the nullplatform/scopes scripts need. A package cannot also be in
-    worker_orchestrated_packages.
+    the rules the nullplatform/scopes scripts need, the only ones "labeled"
+    accepts. A package cannot also be in worker_orchestrated_packages.
 
     `packages` are package slugs: np-containers for the global package,
     containers for a copy the organization registered itself. A worker whose
@@ -742,10 +727,10 @@ variable "worker_service_accounts" {
     Example, only namespaces labeled nullplatform=true:
       admission_policy = { create = true }
       worker_service_accounts = [{
-        name            = "np-worker-containers"
-        packages        = ["np-containers", "np-scheduled-task"]
-        scope           = "labeled"
-        namespace_roles = [{ namespaces = ["gateways"] }]
+        name               = "np-worker-containers"
+        packages           = ["np-containers", "np-scheduled-task"]
+        scope              = "labeled"
+        gateway_namespaces = ["gateways"]
       }]
   EOT
   type = list(object({
@@ -757,15 +742,7 @@ variable "worker_service_accounts" {
     annotations           = optional(map(string), {})
     scope                 = optional(string, "cluster")
     additional_namespaces = optional(list(string), [])
-    namespace_roles = optional(list(object({
-      namespaces = list(string)
-      rules = optional(list(object({
-        apiGroups     = list(string)
-        resources     = list(string)
-        verbs         = list(string)
-        resourceNames = optional(list(string))
-      })), [])
-    })), [])
+    gateway_namespaces    = optional(list(string), [])
     rules = optional(list(object({
       apiGroups     = list(string)
       resources     = list(string)
@@ -778,11 +755,6 @@ variable "worker_service_accounts" {
   validation {
     condition     = alltrue([for sa in var.worker_service_accounts : contains(["namespace", "cluster", "labeled"], sa.scope)])
     error_message = "worker_service_accounts[*].scope must be \"namespace\", \"cluster\" or \"labeled\"."
-  }
-
-  validation {
-    condition     = alltrue(flatten([for sa in var.worker_service_accounts : [for nr in sa.namespace_roles : length(nr.namespaces) > 0]]))
-    error_message = "worker_service_accounts[*].namespace_roles[*].namespaces cannot be empty."
   }
 
   validation {
@@ -810,14 +782,9 @@ variable "admission_policy" {
     the agent namespace (where workers run) and the workload namespace (where
     the k8s scope keeps its deploy lock): nullplatform/base labels both
     defaults. `reserved_namespaces` adds names the agent cannot create, besides
-    default, kube-*, `tools_namespace`, the agent namespace and the worker
-    namespaces; with scope "labeled" also gateways, openshift-* and the
-    namespace_roles namespaces. `tools_namespace` is nullplatform/base's
-    namespace (set it if renamed there): when the agent does not run in it, the
-    agent and its workers cannot write in it. With scope "labeled",
-    `namespace_labels` and `namespace_annotations` list the extra keys a
-    namespace created by the agent or its workers may carry (nullplatform/scopes
-    only sets nullplatform=true).
+    default, kube-*, nullplatform-tools, the agent namespace and the worker
+    namespaces. With scope "labeled", nothing is written and no RoleBinding is
+    created in them, nor in the gateway namespaces.
     `allowed_writes` allows writes in namespaces without the label, only on
     objects whose nullplatform.com/managed-by label has one of the `managed_by`
     values, e.g. the Istio policies endpoint-exposer manages in the gateway
@@ -839,11 +806,8 @@ variable "admission_policy" {
       }
   EOT
   type = object({
-    create                = optional(bool, false)
-    reserved_namespaces   = optional(list(string), [])
-    tools_namespace       = optional(string, "nullplatform-tools")
-    namespace_labels      = optional(list(string), [])
-    namespace_annotations = optional(list(string), [])
+    create              = optional(bool, false)
+    reserved_namespaces = optional(list(string), [])
     allowed_writes = optional(list(object({
       namespaces       = list(string)
       api_groups       = list(string)

@@ -24,9 +24,9 @@ serviceAccount:
   additionalNamespaces:
     ${indent(4, yamlencode(rbac_additional_ns))}
 %{ endif ~}
-%{ if length(rbac_namespace_roles) > 0 ~}
-  namespaceRoles:
-    ${indent(4, yamlencode(rbac_namespace_roles))}
+%{ if length(rbac_gateway_ns) > 0 ~}
+  gatewayNamespaces:
+    ${indent(4, yamlencode(rbac_gateway_ns))}
 %{ endif ~}
   role:
     executesScopes: ${executes_scopes}
@@ -124,17 +124,6 @@ admissionPolicy:
 %{ if length(admission_policy.reserved_namespaces) > 0 ~}
   reservedNamespaces:
     ${indent(4, yamlencode(admission_policy.reserved_namespaces))}
-%{ endif ~}
-%{ if admission_policy.tools_namespace != "nullplatform-tools" ~}
-  toolsNamespace: ${admission_policy.tools_namespace}
-%{ endif ~}
-%{ if length(admission_policy.namespace_labels) > 0 ~}
-  namespaceLabels:
-    ${indent(4, yamlencode(admission_policy.namespace_labels))}
-%{ endif ~}
-%{ if length(admission_policy.namespace_annotations) > 0 ~}
-  namespaceAnnotations:
-    ${indent(4, yamlencode(admission_policy.namespace_annotations))}
 %{ endif ~}
 %{ if length(admission_policy.allowed_writes) > 0 ~}
   allowedWrites:

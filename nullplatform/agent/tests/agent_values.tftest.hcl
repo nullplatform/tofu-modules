@@ -472,7 +472,7 @@ run "ingress_stack_rejects_unknown_stacks" {
 ################################################################################
 
 # Helper shape reused below: does the patch targeting `pkg` carry env `key`?
-run "k8s_env_reaches_every_slug_of_the_k8s_scope_by_default" {
+run "k8s_env_reaches_only_the_containers_worker_by_default" {
   command = plan
 
   variables {
@@ -480,11 +480,20 @@ run "k8s_env_reaches_every_slug_of_the_k8s_scope_by_default" {
   }
 
   assert {
-    condition = toset([
-      for p in yamldecode(helm_release.agent.values[0]).worker.patches : p.target.package
-      if anytrue([for e in try(p.merge.spec.containers[0].env, []) : e.name == "DNS_TYPE" && e.value == "external_dns"])
-    ]) == toset(["np-containers", "np-containers-on-premise", "np-scheduled-task", "containers", "scheduled-task"])
-    error_message = "the k8s scope env must reach the global packages and the organization's own copies, and no other package"
+    condition = anytrue([
+      for p in yamldecode(helm_release.agent.values[0]).worker.patches :
+      anytrue([for e in try(p.merge.spec.containers[0].env, []) : e.name == "DNS_TYPE" && e.value == "external_dns"])
+      if try(p.target.package, "") == "containers"
+    ])
+    error_message = "the containers worker must keep receiving the k8s scope env by default"
+  }
+
+  assert {
+    condition = length([
+      for p in yamldecode(helm_release.agent.values[0]).worker.patches : p
+      if try(p.target.package, "") != "containers" && length(try(p.merge.spec.containers[0].env, [])) > 0
+    ]) == 0
+    error_message = "no other package should receive the k8s scope env unless listed in worker_k8s_packages"
   }
 }
 

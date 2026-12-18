@@ -15,7 +15,7 @@ variables {
   admission_policy                = { create = true }
 }
 
-run "a_labeled_worker_renders_its_scope_and_namespace_roles" {
+run "a_labeled_worker_renders_its_scope_and_gateway_namespaces" {
   command = plan
 
   # The plan warns to label namespaces
@@ -23,13 +23,10 @@ run "a_labeled_worker_renders_its_scope_and_namespace_roles" {
 
   variables {
     worker_service_accounts = [{
-      name     = "np-worker-containers"
-      packages = ["np-containers", "np-scheduled-task"]
-      scope    = "labeled"
-      namespace_roles = [
-        { namespaces = ["gateways"] },
-        { namespaces = ["kube-system"], rules = [{ apiGroups = [""], resources = ["pods"], verbs = ["list"] }] },
-      ]
+      name               = "np-worker-containers"
+      packages           = ["np-containers", "np-scheduled-task"]
+      scope              = "labeled"
+      gateway_namespaces = ["gateways"]
     }]
   }
 
@@ -39,11 +36,8 @@ run "a_labeled_worker_renders_its_scope_and_namespace_roles" {
   }
 
   assert {
-    condition = yamldecode(helm_release.agent.values[0]).worker.serviceAccounts[0].namespaceRoles == [
-      { namespaces = ["gateways"] },
-      { namespaces = ["kube-system"], rules = [{ apiGroups = [""], resources = ["pods"], verbs = ["list"] }] },
-    ]
-    error_message = "namespace_roles must reach the chart, without rules when it uses the defaults and without null fields"
+    condition     = yamldecode(helm_release.agent.values[0]).worker.serviceAccounts[0].gatewayNamespaces == ["gateways"]
+    error_message = "gateway_namespaces must reach the chart"
   }
 }
 
@@ -54,15 +48,20 @@ run "a_labeled_agent_without_workers" {
   expect_failures = [check.labeled_scope_needs_labeled_namespaces]
 
   variables {
-    worker_orchestrator  = false
-    agent_repo           = ["https://github.com/nullplatform/scopes.git#v1.20.0"]
-    rbac_scope           = "labeled"
-    rbac_namespace_roles = [{ namespaces = ["gateways"] }]
+    worker_orchestrator     = false
+    agent_repo              = ["https://github.com/nullplatform/scopes.git#v1.20.0"]
+    rbac_scope              = "labeled"
+    rbac_gateway_namespaces = ["gateways"]
   }
 
   assert {
-    condition     = yamldecode(helm_release.agent.values[0]).serviceAccount.scope == "labeled" && yamldecode(helm_release.agent.values[0]).serviceAccount.namespaceRoles == [{ namespaces = ["gateways"] }]
-    error_message = "the agent's scope and namespace roles must reach the chart"
+    condition     = yamldecode(helm_release.agent.values[0]).serviceAccount.scope == "labeled" && yamldecode(helm_release.agent.values[0]).serviceAccount.gatewayNamespaces == ["gateways"]
+    error_message = "the agent's scope and gateway namespaces must reach the chart"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy == { create = true }
+    error_message = "the policy settings must be left to the chart"
   }
 }
 
@@ -157,11 +156,11 @@ run "a_labeled_worker_next_to_an_agent_limited_to_namespaces" {
   }
 }
 
-run "namespace_roles_need_the_labeled_scope" {
+run "gateway_namespaces_need_the_labeled_scope" {
   command = plan
 
   variables {
-    worker_service_accounts = [{ name = "a", packages = ["np-containers"], namespace_roles = [{ namespaces = ["gateways"] }] }]
+    worker_service_accounts = [{ name = "a", packages = ["np-containers"], gateway_namespaces = ["gateways"] }]
   }
 
   expect_failures = [terraform_data.cross_variable_validation]
@@ -219,154 +218,29 @@ run "a_labeled_agent_next_to_a_worker_with_its_own_rules_is_accepted" {
   }
 }
 
-run "the_deploy_lock_cannot_be_in_a_reserved_namespace" {
+run "rbac_gateway_namespaces_need_rbac_scope_labeled" {
+  command = plan
+
+  expect_failures = [terraform_data.cross_variable_validation]
+
+  variables {
+    agent_repo              = ["https://github.com/nullplatform/scopes.git#v1.20.0"]
+    rbac_gateway_namespaces = ["gateways"]
+  }
+}
+
+run "a_labeled_worker_with_its_own_rules_is_refused" {
   command = plan
 
   expect_failures = [terraform_data.cross_variable_validation, check.labeled_scope_needs_labeled_namespaces]
 
   variables {
-    worker_service_accounts = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    workload_namespace      = "nullplatform-tools"
-  }
-}
-
-run "rbac_namespace_roles_need_rbac_scope_labeled" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    agent_repo           = ["https://github.com/nullplatform/scopes.git#v1.20.0"]
-    rbac_namespace_roles = [{ namespaces = ["gateways"] }]
-  }
-}
-
-run "namespace_roles_need_namespaces" {
-  command = plan
-
-  expect_failures = [var.rbac_namespace_roles, var.worker_service_accounts]
-
-  variables {
-    rbac_namespace_roles    = [{ namespaces = [] }]
-    worker_service_accounts = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled", namespace_roles = [{ namespaces = [] }] }]
-  }
-}
-
-# The chart reads the deploy lock namespace from every env source; each one
-# that names a reserved namespace is refused at plan time.
-run "the_deploy_lock_from_extra_envs_cannot_be_reserved" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    labeled_namespaces_ready = true
-    worker_service_accounts  = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    extra_envs               = { NP_DEPLOY_LOCK_NAMESPACE = "default" }
-  }
-}
-
-run "the_deploy_lock_from_extra_envs_cannot_be_a_kube_namespace" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    labeled_namespaces_ready = true
-    worker_service_accounts  = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    extra_envs               = { K8S_NAMESPACE = "kube-system" }
-  }
-}
-
-run "the_deploy_lock_cannot_be_in_a_listed_reserved_namespace" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    labeled_namespaces_ready = true
-    worker_service_accounts  = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    admission_policy         = { create = true, reserved_namespaces = ["nullplatform"] }
-  }
-}
-
-run "the_deploy_lock_cannot_be_in_the_worker_namespace" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    labeled_namespaces_ready = true
-    worker_service_accounts  = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    worker                   = { namespace = "nullplatform" }
-  }
-}
-
-run "the_deploy_lock_from_a_worker_patch_cannot_be_reserved" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    labeled_namespaces_ready = true
-    worker_service_accounts  = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    worker = {
-      patches = [{ target = { package = "np-containers" }, merge = { spec = { containers = [{ name = "worker", env = [{ name = "K8S_NAMESPACE", value = "default" }] }] } } }]
-    }
-  }
-}
-
-run "the_deploy_lock_cannot_be_in_a_namespace_roles_namespace" {
-  command = plan
-
-  expect_failures = [terraform_data.cross_variable_validation]
-
-  variables {
-    labeled_namespaces_ready = true
-    worker_service_accounts  = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled", namespace_roles = [{ namespaces = ["shared-gw"] }] }]
-    workload_namespace       = "shared-gw"
-  }
-}
-
-run "the_deploy_lock_in_a_labeled_namespace_is_accepted_and_policy_settings_reach_the_chart" {
-  command = plan
-
-  expect_failures = [check.labeled_scope_needs_labeled_namespaces]
-
-  variables {
-    worker_service_accounts = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-    extra_envs              = { NP_DEPLOY_LOCK_NAMESPACE = "apps" }
-    admission_policy = {
-      create                = true
-      tools_namespace       = "np-tools"
-      namespace_labels      = ["team"]
-      namespace_annotations = ["owner"]
-    }
-  }
-
-  assert {
-    condition = yamldecode(helm_release.agent.values[0]).admissionPolicy == {
-      create               = true
-      toolsNamespace       = "np-tools"
-      namespaceLabels      = ["team"]
-      namespaceAnnotations = ["owner"]
-    }
-    error_message = "tools_namespace, namespace_labels and namespace_annotations must reach the chart"
-  }
-}
-
-run "the_default_policy_settings_are_left_to_the_chart" {
-  command = plan
-
-  expect_failures = [check.labeled_scope_needs_labeled_namespaces]
-
-  variables {
-    worker_service_accounts = [{ name = "np-worker-containers", packages = ["np-containers"], scope = "labeled" }]
-  }
-
-  assert {
-    condition     = yamldecode(helm_release.agent.values[0]).admissionPolicy == { create = true }
-    error_message = "unset policy settings must not be rendered"
+    worker_service_accounts = [{
+      name     = "np-worker-containers"
+      packages = ["np-containers"]
+      scope    = "labeled"
+      rules    = [{ apiGroups = ["apps"], resources = ["statefulsets"], verbs = ["get"] }]
+    }]
   }
 }
 

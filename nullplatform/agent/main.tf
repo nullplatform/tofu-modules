@@ -83,8 +83,12 @@ resource "terraform_data" "cross_variable_validation" {
       error_message = "scope \"labeled\" needs nullplatform_agent_helm_version 5.2.0 or later."
     }
     precondition {
-      condition     = var.rbac_scope != "labeled" || local.executes_scopes || length(var.rbac_rules) > 0
-      error_message = "rbac_scope \"labeled\" has nothing to grant: the agent does not run scopes. Set scope = \"labeled\" on the worker_service_accounts entry that runs them."
+      condition     = var.rbac_scope != "labeled" || local.executes_scopes
+      error_message = "rbac_scope \"labeled\" only applies to the nullplatform/scopes rules, and the agent does not run scopes. Set scope = \"labeled\" on the worker_service_accounts entry that runs them."
+    }
+    precondition {
+      condition     = alltrue([for sa in var.worker_service_accounts : sa.scope != "labeled" || length(sa.rules) == 0])
+      error_message = "worker_service_accounts[*].scope \"labeled\" only applies to the nullplatform/scopes rules: leave rules empty on that entry."
     }
     precondition {
       condition     = length([for sa in var.worker_service_accounts : sa if sa.scope == "labeled"]) == 0 || !local.executes_scopes || coalesce(var.rbac_scope, "cluster") != "cluster"
@@ -95,16 +99,12 @@ resource "terraform_data" "cross_variable_validation" {
       error_message = "rbac_scope \"labeled\" has no effect while worker_service_accounts ${join(", ", [for sa in var.worker_service_accounts : sa.name if sa.scope != "labeled" && length(sa.rules) == 0])} keep the scopes rules (empty rules). Remove those entries so their packages run with the agent's ServiceAccount, or set scope = \"labeled\" on the entry instead of rbac_scope."
     }
     precondition {
-      condition     = length(local.labeled_service_accounts) == 0 || length(local.reserved_lock_namespaces) == 0
-      error_message = "scope \"labeled\" cannot keep the deploy lock in ${join(", ", local.reserved_lock_namespaces)} (workload_namespace, or K8S_NAMESPACE / NP_DEPLOY_LOCK_NAMESPACE in extra_envs or worker patches): it is reserved, so the ServiceAccount cannot bind itself there. Use a namespace where scopes run, labeled nullplatform=true."
+      condition     = length(var.rbac_gateway_namespaces) == 0 || var.rbac_scope == "labeled"
+      error_message = "rbac_gateway_namespaces only applies when rbac_scope is \"labeled\"."
     }
     precondition {
-      condition     = length(var.rbac_namespace_roles) == 0 || var.rbac_scope == "labeled"
-      error_message = "rbac_namespace_roles only applies when rbac_scope is \"labeled\"."
-    }
-    precondition {
-      condition     = alltrue([for sa in var.worker_service_accounts : length(sa.namespace_roles) == 0 || sa.scope == "labeled"])
-      error_message = "worker_service_accounts[*].namespace_roles only applies when scope is \"labeled\"."
+      condition     = alltrue([for sa in var.worker_service_accounts : length(sa.gateway_namespaces) == 0 || sa.scope == "labeled"])
+      error_message = "worker_service_accounts[*].gateway_namespaces only applies when scope is \"labeled\"."
     }
   }
 }
