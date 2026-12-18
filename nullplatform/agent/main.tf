@@ -91,6 +91,14 @@ resource "terraform_data" "cross_variable_validation" {
       error_message = "A worker has scope \"labeled\" but the agent still runs scopes with cluster-wide rules. Empty worker_orchestrated_packages and agent_repo, or set rbac_scope = \"namespace\"."
     }
     precondition {
+      condition     = var.rbac_scope != "labeled" || length([for sa in var.worker_service_accounts : sa.name if sa.scope != "labeled" && length(sa.rules) == 0]) == 0
+      error_message = "rbac_scope \"labeled\" has no effect while worker_service_accounts ${join(", ", [for sa in var.worker_service_accounts : sa.name if sa.scope != "labeled" && length(sa.rules) == 0])} keep the scopes rules (empty rules). Remove those entries so their packages run with the agent's ServiceAccount, or set scope = \"labeled\" on the entry instead of rbac_scope."
+    }
+    precondition {
+      condition     = length(local.labeled_service_accounts) == 0 || !(contains(["default", "nullplatform-tools", var.namespace], coalesce(var.workload_namespace, "nullplatform")) || startswith(coalesce(var.workload_namespace, "nullplatform"), "kube-"))
+      error_message = "scope \"labeled\" cannot keep the deploy lock in workload_namespace \"${coalesce(var.workload_namespace, "nullplatform")}\": it is reserved, so the ServiceAccount cannot bind itself there. Use a namespace where scopes run, labeled nullplatform=true."
+    }
+    precondition {
       condition     = length(var.rbac_namespace_roles) == 0 || var.rbac_scope == "labeled"
       error_message = "rbac_namespace_roles only applies when rbac_scope is \"labeled\"."
     }
@@ -132,7 +140,7 @@ resource "helm_release" "agent" {
 # A warning, not an error: the module cannot see which namespaces are labeled.
 check "labeled_scope_needs_labeled_namespaces" {
   assert {
-    condition     = length(local.labeled_service_accounts) == 0
-    error_message = "WARNING: scope \"labeled\" is set on ${join(", ", local.labeled_service_accounts)}: it runs scopes with permissions only in namespaces labeled nullplatform=true. Namespaces created by nullplatform carry the label. Label the ones it did not create, where scopes run or the deploy lock is kept (workload_namespace, \"${coalesce(var.workload_namespace, "nullplatform")}\"): kubectl label namespace <namespace> nullplatform=true. The Helm release notes list the ones found without the label."
+    condition     = length(local.labeled_service_accounts) == 0 || var.labeled_namespaces_ready
+    error_message = "Scope \"labeled\" is set on ${join(", ", local.labeled_service_accounts)}: it runs scopes with permissions only in namespaces labeled nullplatform=true. Namespaces created by nullplatform carry the label. Label the ones it did not create, where scopes run or the deploy lock is kept (workload_namespace, \"${coalesce(var.workload_namespace, "nullplatform")}\"): kubectl label namespace <namespace> nullplatform=true. The Helm release notes list the ones found without the label. Then set labeled_namespaces_ready = true."
   }
 }

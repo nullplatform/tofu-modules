@@ -646,7 +646,7 @@ variable "command_executor_debug" {
 ################################################################################
 
 variable "rbac_scope" {
-  description = "Where the agent's RBAC rules apply: \"namespace\" (a Role in var.namespace and in each of rbac_additional_namespaces) \"cluster\" (a ClusterRole), or \"labeled\" (only namespaces labeled nullplatform=true: the ServiceAccount creates its own RoleBinding in each one; needs admission_policy.create, chart >= 5.2.0 and an agent that runs scopes; label first the namespaces nullplatform did not create where scopes run, and workload_namespace). Null lets the chart decide: namespace when the agent only orchestrates workers, cluster when it runs scopes itself (agent_repo set, or workers listed in worker_orchestrated_packages that share its ServiceAccount). Requires chart >= 5.0.0."
+  description = "Where the agent's RBAC rules apply: \"namespace\" (a Role in var.namespace and in each of rbac_additional_namespaces), \"cluster\" (a ClusterRole), or \"labeled\" (only namespaces labeled nullplatform=true: the ServiceAccount creates its own RoleBinding in each one; needs admission_policy.create, chart >= 5.2.0 and an agent that runs scopes; label first the namespaces nullplatform did not create where scopes run, and workload_namespace, then set labeled_namespaces_ready). Null lets the chart decide: namespace when the agent only orchestrates workers, cluster when it runs scopes itself (agent_repo set, or workers listed in worker_orchestrated_packages that share its ServiceAccount). Requires chart >= 5.0.0."
   type        = string
   default     = null
 
@@ -674,6 +674,17 @@ variable "rbac_namespace_roles" {
     })), [])
   }))
   default = []
+
+  validation {
+    condition     = alltrue([for nr in var.rbac_namespace_roles : length(nr.namespaces) > 0])
+    error_message = "rbac_namespace_roles[*].namespaces cannot be empty."
+  }
+}
+
+variable "labeled_namespaces_ready" {
+  description = "Set to true once every namespace nullplatform did not create where scopes run, and workload_namespace, carries the label nullplatform=true. While scope \"labeled\" is set and this is false, the plan shows a warning (a check block, which `tofu test` reports as a failure). It changes nothing else."
+  type        = bool
+  default     = false
 }
 
 variable "rbac_rules" {
@@ -703,7 +714,9 @@ variable "worker_service_accounts" {
     admission_policy.create and chart >= 5.2.0, and only one ServiceAccount can
     have it: give it every package that creates namespaces. WARNING: label
     first every namespace nullplatform did not create where scopes run, and
-    workload_namespace (the deploy lock's): the plan warns while "labeled" is set. Empty `rules` uses
+    workload_namespace (the deploy lock's, which cannot be default,
+    nullplatform-tools or the agent namespace); the plan warns until
+    labeled_namespaces_ready = true. Empty `rules` uses
     the rules the nullplatform/scopes scripts need. A package cannot also be in
     worker_orchestrated_packages.
 
@@ -767,6 +780,11 @@ variable "worker_service_accounts" {
   }
 
   validation {
+    condition     = alltrue(flatten([for sa in var.worker_service_accounts : [for nr in sa.namespace_roles : length(nr.namespaces) > 0]]))
+    error_message = "worker_service_accounts[*].namespace_roles[*].namespaces cannot be empty."
+  }
+
+  validation {
     condition     = alltrue([for sa in var.worker_service_accounts : length(sa.packages) > 0])
     error_message = "worker_service_accounts[*].packages cannot be empty: no worker would run with that ServiceAccount."
   }
@@ -791,7 +809,8 @@ variable "admission_policy" {
     the agent namespace (where workers run) and the workload namespace (where
     the k8s scope keeps its deploy lock): nullplatform/base labels both
     defaults. `reserved_namespaces` adds names the agent cannot create, besides
-    default, kube-*, the agent namespace and the worker namespaces.
+    default, kube-*, nullplatform-tools, the agent namespace and the worker
+    namespaces.
     `allowed_writes` allows writes in namespaces without the label, only on
     objects whose nullplatform.com/managed-by label has one of the `managed_by`
     values, e.g. the Istio policies endpoint-exposer manages in the gateway
