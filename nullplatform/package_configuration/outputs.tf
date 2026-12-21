@@ -1,33 +1,44 @@
-output "id" {
-  description = "Changes every time the configuration runs. Depend on it to wait for the place to be configured."
-  value       = terraform_data.this.id
+output "configuration_id" {
+  description = "ID of the place's configuration."
+  value       = nullplatform_package_configuration.this.id
+}
+
+output "installation_id" {
+  description = "ID of the installation the place was configured with: the one of the package nearest to nrn."
+  value       = nullplatform_package_configuration.this.installation_id
 }
 
 output "nrn" {
-  description = "NRN of the place configured."
-  value       = var.nrn
+  description = "NRN of the place."
+  value       = nullplatform_package_configuration.this.nrn
 }
 
 output "dimensions" {
-  description = "Dimensions of the place configured."
+  description = "Dimensions of the place."
   value       = var.dimensions
-}
-output "status" {
-  description = "How configuring the place ended, as its configuration records it: active or failed. Null with read_record off."
-  value       = try(local.record.status, null)
 }
 
 output "version" {
-  description = "Version of the package the place was configured with, as its configuration records it. Null with read_record off."
-  value       = try(local.record.version, null)
+  description = "Version of the package the place is configured with."
+  value       = nullplatform_package_configuration.this.version
 }
 
-output "outputs" {
-  description = "What the package's own tasks answered for this place, by the names the package chose, as its configuration records them. Empty when the package has none; null with read_record off."
-  value       = try(jsondecode(local.record.outputs), null)
+output "status" {
+  description = "Where the place stands: active, failed or inactive. A failed place is configured again by the next apply."
+  value       = nullplatform_package_configuration.this.status
+}
+
+output "message" {
+  description = "Why configuring did not finish, as the platform or the package's task worded it. Empty when it finished."
+  value       = nullplatform_package_configuration.this.message
 }
 
 output "resources" {
-  description = "What configuring created or used at this place, as its configuration records it: one entry per component with its name, resource_type, id, ref and origin (created or imported). Null with read_record off."
-  value       = try(jsondecode(local.record.resources), null)
+  description = "What configuring the place created or adopted: one entry per component of the package's manifest and per task of its hooks, with its resource_type, name, id and origin. The package owns them."
+  value       = nullplatform_package_configuration.this.resources
+}
+
+output "outputs" {
+  description = "What the package's own tasks answered while configuring the place, by the names the package chose."
+  value       = nullplatform_package_configuration.this.outputs
 }
