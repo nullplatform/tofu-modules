@@ -1,6 +1,7 @@
 # A non-2xx is not an error for the http provider: the body would render as the template.
 data "http" "parameter_storage_spec_template" {
-  url = "${var.repository_parameter_storage_spec}/${var.repository_parameter_storage_spec_branch}/${var.template_path}"
+  url             = "${var.repository_parameter_storage_spec}/${var.repository_parameter_storage_spec_branch}/${var.template_path}"
+  request_headers = var.repository_token == null ? {} : { Authorization = "Bearer ${var.repository_token}" }
 
   lifecycle {
     postcondition {

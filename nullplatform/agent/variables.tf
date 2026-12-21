@@ -179,13 +179,13 @@ variable "worker" {
 }
 
 variable "namespace" {
-  description = "Kubernetes namespace where the nullplatform agent itself runs. This is NOT where scopes deploy their workloads — see var.workload_namespace."
+  description = "Kubernetes namespace where the nullplatform agent itself runs. This is NOT where scopes deploy their workloads — see var.workload_namespace. nullplatform/base creates and labels only the default namespace: when this is another namespace, create it with the label nullplatform=true (or set the same namespace in nullplatform/base), since the agent creates its workers here and its admission policy, when turned on, lets it write only in namespaces carrying that label."
   type        = string
   default     = "nullplatform-tools"
 }
 
 variable "workload_namespace" {
-  description = "Kubernetes namespace scopes deploy their application pods into, handed to the k8s-scope workers as K8S_NAMESPACE. Defaults to the k8s scope's own default, which is what every pre-worker agent used."
+  description = "Kubernetes namespace scopes deploy their application pods into, handed to the k8s-scope workers as K8S_NAMESPACE. Defaults to the k8s scope's own default, which is what every pre-worker agent used. nullplatform/base creates and labels only the default namespace: when this is another namespace, create it with the label nullplatform=true, since the k8s scope keeps its deploy lock there and the agent's admission policy, when turned on, lets it write only in namespaces carrying that label."
   type        = string
   default     = "nullplatform"
 }
@@ -733,5 +733,80 @@ variable "worker_service_accounts" {
   validation {
     condition     = length(distinct(flatten([for sa in var.worker_service_accounts : sa.packages]))) == length(flatten([for sa in var.worker_service_accounts : sa.packages]))
     error_message = "A package can be assigned to only one entry of worker_service_accounts."
+  }
+}
+
+variable "admission_policy" {
+  description = <<-EOT
+    The agent chart's ValidatingAdmissionPolicy, which lets the agent and its
+    workers write only in namespaces labeled nullplatform=true, create a
+    namespace only with that label and a name that is not reserved, and never
+    modify or delete a namespace. Off by default. Before turning it on, label
+    the agent namespace (where workers run) and the workload namespace (where
+    the k8s scope keeps its deploy lock): nullplatform/base labels both
+    defaults. `reserved_namespaces` adds names the agent cannot create, besides
+    default, kube-*, the agent namespace and the worker namespaces.
+    `allowed_writes` allows writes in namespaces without the label, only on
+    objects whose nullplatform.com/managed-by label has one of the `managed_by`
+    values, e.g. the Istio policies endpoint-exposer manages in the gateway
+    namespace. `service_accounts` limits an entry to the agent's ServiceAccount
+    or worker_service_accounts names (empty: all of them). Every other field is
+    required and "*" is not accepted. Needs Kubernetes 1.30+. Requires
+    nullplatform_agent_helm_version 5.1.0 or later (checked at plan).
+
+    Example:
+      admission_policy = {
+        create              = true
+        reserved_namespaces = ["gateways"]
+        allowed_writes = [{
+          namespaces = ["gateways"]
+          api_groups = ["security.istio.io"]
+          resources  = ["authorizationpolicies", "requestauthentications"]
+          managed_by = ["http-route-access-control", "http-route-access-control-baseline"]
+        }]
+      }
+  EOT
+  type = object({
+    create              = optional(bool, false)
+    reserved_namespaces = optional(list(string), [])
+    allowed_writes = optional(list(object({
+      namespaces       = list(string)
+      api_groups       = list(string)
+      resources        = list(string)
+      managed_by       = list(string)
+      service_accounts = optional(list(string), [])
+    })), [])
+  })
+  default  = {}
+  nullable = false
+
+  validation {
+    condition     = alltrue([for ns in var.admission_policy.reserved_namespaces : can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", ns))])
+    error_message = "admission_policy.reserved_namespaces must be valid Kubernetes namespace names."
+  }
+
+  validation {
+    condition = alltrue([for w in var.admission_policy.allowed_writes :
+      length(w.namespaces) > 0 && length(w.api_groups) > 0 && length(w.resources) > 0 && length(w.managed_by) > 0
+    ])
+    error_message = "admission_policy.allowed_writes: namespaces, api_groups, resources and managed_by cannot be empty."
+  }
+
+  validation {
+    condition = alltrue([for w in var.admission_policy.allowed_writes :
+      !contains(concat(w.namespaces, w.api_groups, w.resources), "*")
+    ])
+    error_message = "admission_policy.allowed_writes cannot use \"*\": list the namespaces, API groups and resources."
+  }
+
+  validation {
+    # Earlier charts have no admissionPolicy and ignore it instead of failing.
+    condition = !var.admission_policy.create || try(
+      tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[0]) > 5 ||
+      (tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[0]) == 5 &&
+      tonumber(regex("^v?(\\d+)\\.(\\d+)\\.", var.nullplatform_agent_helm_version)[1]) >= 1),
+      false
+    )
+    error_message = "admission_policy.create needs nullplatform_agent_helm_version 5.1.0 or later: earlier charts do not include the admission policy."
   }
 }

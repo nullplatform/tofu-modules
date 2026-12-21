@@ -10,12 +10,58 @@
 * **agent:** `rbac_scope` and `rbac_additional_namespaces` limit the agent's permissions to its namespace and a list of extra namespaces. Requires chart >= 5.0.0
 * **agent:** `rbac_rules` sets the agent's own RBAC rules. Requires chart >= 5.0.0
 * **agent:** `worker_service_accounts` runs each package's worker with its own ServiceAccount, RBAC and cloud identity. Requires chart >= 5.0.0
+* **container_orchestration/eks:** `alb_autocreate_enabled`, `alb_autocreate_name_prefix` and `alb_autocreate_timeout_seconds` turn on ALB autocreation for k8s scopes from the provider
 * **eks:** the vpc-cni addon enforces Kubernetes NetworkPolicies (`enable_network_policy`, on by default). NetworkPolicies already in the cluster start being enforced
 
 ### Bug Fixes
 
 * **packages:** drop `package.requires_providers` from `scope_definition` and `service_definition`, and the `missing_optional_requirements` output from `package_installation`, `scope_package_installation` and `service_package_installation`: the platform never accepted the declaration and provider 0.0.112 removed both, so a `tofu init -upgrade` under the `>= 0.0.110` pin failed to validate. The modules now require provider >= 0.0.112
 * **external_dns:** support public and private DNS on Azure with ExternalDNS: `label_filter` now applies to the `azure` and `azure-private-dns` providers, and the new `gateway_name` limits route sources to one Gateway, so a public instance keeps internal scopes out of the public zone while an `azure-private-dns` instance publishes them in the Private DNS zone (split-horizon)
+
+## [9.30.1](https://github.com/nullplatform/tofu-modules/compare/v9.30.0...v9.30.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **istio:** default image_hub to docker.io/istio ([#744](https://github.com/nullplatform/tofu-modules/issues/744)) ([d16694e](https://github.com/nullplatform/tofu-modules/commit/d16694e24cc05529dd84a64a86afef1437e2bcca))
+
+## [9.30.0](https://github.com/nullplatform/tofu-modules/compare/v9.29.0...v9.30.0) (2026-12-16)
+
+
+### Features
+
+* **agent:** add admission_policy to turn on the chart's admission policy ([#740](https://github.com/nullplatform/tofu-modules/issues/740)) ([b35eb7d](https://github.com/nullplatform/tofu-modules/commit/b35eb7dce00575abbca78280eff4d62c3806a51c))
+
+## [9.29.0](https://github.com/nullplatform/tofu-modules/compare/v9.28.0...v9.29.0) (2026-12-16)
+
+
+### Features
+
+* **base:** label the nullplatform and agent namespaces nullplatform=true ([9b5e6f5](https://github.com/nullplatform/tofu-modules/commit/9b5e6f57f92ff70133fa5971f8542367a33deced))
+* **base:** label the nullplatform and agent namespaces nullplatform=true ([#723](https://github.com/nullplatform/tofu-modules/issues/723)) ([add2c20](https://github.com/nullplatform/tofu-modules/commit/add2c2063128d7c81d62b197f3582b1237919ad7))
+
+## [9.28.0](https://github.com/nullplatform/tofu-modules/compare/v9.27.0...v9.28.0) (2026-12-10)
+
+
+### Features
+
+* **parameter_storage_definition:** add repository_token for private repositories ([#733](https://github.com/nullplatform/tofu-modules/issues/733)) ([3d29346](https://github.com/nullplatform/tofu-modules/commit/3d29346f09e1aeb442f4d79034dccb3ce857fd9b))
+
+## [9.27.0](https://github.com/nullplatform/tofu-modules/compare/v9.26.1...v9.27.0) (2026-12-05)
+
+
+### Features
+
+* **container_orchestration/eks:** configure ALB autocreation from the provider ([6235242](https://github.com/nullplatform/tofu-modules/commit/6235242fc3314580c47f177fdbfc713c29a15a58))
+* **container_orchestration/eks:** configure ALB autocreation from the provider ([#731](https://github.com/nullplatform/tofu-modules/issues/731)) ([bcf9011](https://github.com/nullplatform/tofu-modules/commit/bcf9011c760984c3a32760d1d0d64a32b9ab702d))
+
+## [9.26.1](https://github.com/nullplatform/tofu-modules/compare/v9.26.0...v9.26.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **gcp:** allow google provider 6.x in gke, iam and security ([2c5b509](https://github.com/nullplatform/tofu-modules/commit/2c5b5098558674fde215d0770eef2213203db7a6))
+* **gcp:** allow google provider 6.x in gke, iam and security ([#729](https://github.com/nullplatform/tofu-modules/issues/729)) ([9197184](https://github.com/nullplatform/tofu-modules/commit/919718403b7f831e08533ae6e15d2032fd57726c))
 
 ## [9.26.0](https://github.com/nullplatform/tofu-modules/compare/v9.25.0...v9.26.0) (2026-12-02)
 
