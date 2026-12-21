@@ -609,3 +609,37 @@ run "gateway_additional_accepts_later_major" {
     error_message = "a 3.x chart should accept gateway_additional"
   }
 }
+
+############################################
+# Chart source
+############################################
+
+run "chart_source_defaults_to_published_repository" {
+  command = plan
+
+  assert {
+    condition     = helm_release.base.repository == "https://nullplatform.github.io/helm-charts" && helm_release.base.chart == "nullplatform-base"
+    error_message = "the base chart should come from the published nullplatform repository by default"
+  }
+}
+
+run "chart_source_local_path_skips_version_check" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_repository = null
+    nullplatform_base_helm_chart      = "../helm-charts/charts/base"
+    nullplatform_base_helm_version    = "2.45.1"
+    gateway_additional                = [{ name = "gateway-edge" }]
+  }
+
+  assert {
+    condition     = helm_release.base.repository == null && helm_release.base.chart == "../helm-charts/charts/base"
+    error_message = "a null repository should install the chart from the given local path"
+  }
+
+  assert {
+    condition     = length(yamldecode(output.rendered_values).gateway.additional) == 1
+    error_message = "a local chart should accept gateway_additional whatever nullplatform_base_helm_version says"
+  }
+}

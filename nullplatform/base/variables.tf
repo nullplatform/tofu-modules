@@ -9,6 +9,19 @@ variable "nullplatform_base_helm_version" {
   }
 }
 
+variable "nullplatform_base_helm_repository" {
+  description = "Helm repository the base chart is installed from, e.g. a private mirror. Null installs nullplatform_base_helm_chart as a local path instead, for testing an unreleased chart; nullplatform_base_helm_version is then not checked against the features it needs."
+  type        = string
+  default     = "https://nullplatform.github.io/helm-charts"
+}
+
+variable "nullplatform_base_helm_chart" {
+  description = "Base chart name in nullplatform_base_helm_repository, or a path to the chart directory when nullplatform_base_helm_repository is null."
+  type        = string
+  default     = "nullplatform-base"
+  nullable    = false
+}
+
 variable "namespace" {
   description = "Kubernetes namespace where the agent runs."
   type        = string
@@ -199,7 +212,7 @@ variable "gateway_additional" {
   }
 
   validation {
-    condition = length(var.gateway_additional) == 0 || (
+    condition = length(var.gateway_additional) == 0 || var.nullplatform_base_helm_repository == null || (
       can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
       try(
         tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
@@ -207,7 +220,7 @@ variable "gateway_additional" {
         false
       )
     )
-    error_message = "gateway_additional needs nullplatform_base_helm_version 2.46.0 or later; older base charts ignore it and create no extra gateways."
+    error_message = "gateway_additional needs nullplatform_base_helm_version 2.46.0 or later; older base charts ignore it and create no extra gateways. A local chart (nullplatform_base_helm_repository = null) is not checked."
   }
 }
 ############################################
