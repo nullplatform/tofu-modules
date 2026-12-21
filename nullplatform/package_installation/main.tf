@@ -18,12 +18,24 @@ data "nullplatform_package" "this" {
 # New services and scopes under visible_to are born with default_revision_id.
 # The installation does not follow the publisher's default afterwards: moving
 # to another version is changing var.package_version.
+#
+# A version published with its manifest (`np package publish`) is installed by
+# running it, as `np package install` does: the platform creates what the
+# manifest says for install, the tasks of its install hooks run on the machine
+# running the apply, and what was made is recorded on the installation and
+# removed when it is destroyed. A version that keeps no manifest is installed
+# by its installation alone, as before. Left at their defaults, the three
+# arguments below are not sent.
 ################################################################################
 resource "nullplatform_package_installation" "this" {
   nrn                 = var.nrn
   package_id          = data.nullplatform_package.this.id
   default_revision_id = data.nullplatform_package.this.revision_id
   visible_to          = var.visible_to
+
+  meta     = var.meta == null ? null : jsonencode(var.meta)
+  imports  = length(var.imports) > 0 ? var.imports : null
+  no_hooks = var.no_hooks ? true : null
 }
 
 ################################################################################
@@ -39,63 +51,4 @@ data "nullplatform_service_specification" "this" {
   count = length(local.specification_ids) == 1 ? 1 : 0
 
   id = nullplatform_package_installation.this.id != "" ? one(local.specification_ids) : one(local.specification_ids)
-}
-
-################################################################################
-# What the manifest creates on install
-#
-# A package's manifest may mark components "phase": "install": what an
-# organization needs once, such as a scope type, each made by its resource
-# type's API. Its install hooks run the package's own tasks before and after
-# them. The installation above does not create
-# them, and no provider resource runs a manifest, so this is `np package
-# install` for the installation just made, a local-exec as the NRN settings of
-# scope_package_installation are. The command finds the installation at nrn,
-# keeps it on the same version, creates those components and records them on
-# it, so running again updates and creates nothing twice. A package with tasks
-# of its own also needs `mise` on the machine running the apply.
-#
-# package_configuration needs them: make it depend on this module.
-################################################################################
-
-# What installing created, as one thing to remove: destroying it runs `np
-# package uninstall --keep-installation`, which removes what the manifest
-# created and leaves the installation to the resource above. A new version
-# does not replace it, so nothing is removed and made again on an upgrade.
-resource "terraform_data" "installed" {
-  count = var.apply_manifest ? 1 : 0
-
-  triggers_replace = {
-    installation_id = nullplatform_package_installation.this.id
-  }
-
-  # A destroy-time provisioner reads only the resource itself.
-  input = {
-    command     = local.manifest_remove_command
-    environment = local.manifest_remove_environment
-    np_api_key  = var.np_api_key
-  }
-
-  provisioner "local-exec" {
-    when        = destroy
-    command     = self.input.command
-    environment = merge(self.input.environment, nonsensitive(self.input.np_api_key == null) ? {} : { NP_API_KEY = self.input.np_api_key })
-  }
-}
-
-resource "terraform_data" "manifest" {
-  count = var.apply_manifest ? 1 : 0
-
-  triggers_replace = {
-    installed   = terraform_data.installed[0].id
-    revision_id = nullplatform_package_installation.this.default_revision_id
-    imports     = var.manifest_imports
-    package_dir = var.package_dir
-    run_hooks   = var.run_hooks
-  }
-
-  provisioner "local-exec" {
-    command     = local.manifest_command
-    environment = merge(local.manifest_environment, nonsensitive(var.np_api_key == null) ? {} : { NP_API_KEY = var.np_api_key })
-  }
 }

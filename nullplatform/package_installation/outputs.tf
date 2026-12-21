@@ -46,3 +46,26 @@ output "package_default_version" {
   description = "Same as installed_version: the version new services and scopes are born with."
   value       = nullplatform_package_installation.this.default_version
 }
+
+# What a run of the package's manifest left on the installation. A version that
+# keeps no manifest answers active, and nothing else.
+
+output "status" {
+  description = "Where the installation stands: pending, active, failed or inactive. A pending or failed installation is installed again by the next apply."
+  value       = nullplatform_package_installation.this.status
+}
+
+output "message" {
+  description = "Why installing did not finish, as the platform or the package's task worded it. Empty when it finished."
+  value       = nullplatform_package_installation.this.message
+}
+
+output "resources" {
+  description = "What installing created or adopted: one entry per component of the package's manifest and per task of its hooks, with its resource_type, name, id and origin. The package owns them."
+  value       = nullplatform_package_installation.this.resources
+}
+
+output "outputs" {
+  description = "What the package's own tasks answered while installing, by the names the package chose."
+  value       = nullplatform_package_installation.this.outputs
+}
