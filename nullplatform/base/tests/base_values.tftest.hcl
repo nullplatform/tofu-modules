@@ -475,3 +475,137 @@ run "tools_namespace_labeled_nullplatform" {
     error_message = "The agent namespace should carry nullplatform=true: the agent creates its workers there"
   }
 }
+
+############################################
+# Additional gateways
+############################################
+
+run "gateway_additional_defaults_to_empty_list" {
+  command = plan
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.additional == []
+    error_message = "gateway.additional should render as an empty list when gateway_additional is not set"
+  }
+}
+
+run "gateway_additional_fills_chart_keys_and_defaults" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_additional = [
+      { name = "gateway-edge" },
+      {
+        name               = "gateway-edge-public"
+        load_balancer_type = "external"
+        tls_secret_name    = "wildcard-tls-edge"
+        autoscaling        = { min_replicas = 3, max_replicas = 20 }
+        aws                = { name = "k8s-np-edge-public", security_group_id = "sg-0123" }
+        addresses          = [{ value = "10.0.0.20" }]
+      },
+    ]
+  }
+
+  assert {
+    condition = yamldecode(output.rendered_values).gateway.additional[0] == {
+      name             = "gateway-edge"
+      enabled          = true
+      loadBalancerType = "internal"
+      tlsSecretName    = ""
+      addresses        = []
+      autoscaling      = { minReplicas = 2, maxReplicas = 10 }
+      aws              = { name = "gateway-edge", securityGroups = "", dns_name = "" }
+      azure            = { subnet = "", networkSecurityGroup = "" }
+      gcp              = { firewallRule = "" }
+      oci              = { subnet = "", securityListManagementMode = "", networkSecurityGroupIds = "" }
+    }
+    error_message = "an entry with only a name should render the chart's keys, aws.name = name and empty strings for the chart defaults"
+  }
+
+  assert {
+    condition = (
+      yamldecode(output.rendered_values).gateway.additional[1].loadBalancerType == "external" &&
+      yamldecode(output.rendered_values).gateway.additional[1].tlsSecretName == "wildcard-tls-edge" &&
+      yamldecode(output.rendered_values).gateway.additional[1].autoscaling == { minReplicas = 3, maxReplicas = 20 } &&
+      yamldecode(output.rendered_values).gateway.additional[1].aws.name == "k8s-np-edge-public" &&
+      yamldecode(output.rendered_values).gateway.additional[1].aws.securityGroups == "sg-0123" &&
+      yamldecode(output.rendered_values).gateway.additional[1].addresses == [{ type = "IPAddress", value = "10.0.0.20" }]
+    )
+    error_message = "overrides should map to loadBalancerType, tlsSecretName, autoscaling, aws.name, aws.securityGroups and addresses"
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.public.name == "gateway-public"
+    error_message = "gateway_additional must not change the built-in gateways"
+  }
+}
+
+run "gateway_additional_rejects_duplicate_names" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_additional             = [{ name = "gateway-edge" }, { name = "gateway-edge" }]
+  }
+
+  expect_failures = [var.gateway_additional]
+}
+
+run "gateway_additional_rejects_built_in_names" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_additional             = [{ name = "gateway-public" }]
+  }
+
+  expect_failures = [var.gateway_additional]
+}
+
+run "gateway_additional_rejects_invalid_load_balancer_type" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_additional             = [{ name = "gateway-edge", load_balancer_type = "public" }]
+  }
+
+  expect_failures = [var.gateway_additional]
+}
+
+run "gateway_additional_rejects_invalid_name" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_additional             = [{ name = "Gateway_Edge" }]
+  }
+
+  expect_failures = [var.gateway_additional]
+}
+
+run "gateway_additional_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.45.1"
+    gateway_additional             = [{ name = "gateway-edge" }]
+  }
+
+  expect_failures = [var.gateway_additional]
+}
+
+run "gateway_additional_accepts_later_major" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "3.0.0"
+    gateway_additional             = [{ name = "gateway-edge" }]
+  }
+
+  assert {
+    condition     = length(yamldecode(output.rendered_values).gateway.additional) == 1
+    error_message = "a 3.x chart should accept gateway_additional"
+  }
+}
