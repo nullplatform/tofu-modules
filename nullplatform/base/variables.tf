@@ -10,7 +10,7 @@ variable "nullplatform_base_helm_version" {
 }
 
 variable "nullplatform_base_helm_repository" {
-  description = "Helm repository the base chart is installed from, e.g. a private mirror. Null installs nullplatform_base_helm_chart as a local path instead, for testing an unreleased chart; nullplatform_base_helm_version is then not checked against the features it needs."
+  description = "Helm repository the base chart is installed from, e.g. a private mirror. Null installs nullplatform_base_helm_chart as a local path instead, for testing an unreleased chart; nullplatform_base_helm_version must then be the version in its Chart.yaml, and is not checked against the features it needs."
   type        = string
   default     = "https://nullplatform.github.io/helm-charts"
 }
