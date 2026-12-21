@@ -20,7 +20,7 @@ The module instantiates a nullplatform approval process resource via the nullpla
 
 ```hcl
 module "production-gate" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist/examples/production-gate?ref=v9.30.1"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/checklist/examples/production-gate?ref=v9.31.0"
 }
 ```
 
