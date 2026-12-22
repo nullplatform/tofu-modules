@@ -144,13 +144,14 @@ run "rejects_moving_chart_versions" {
   expect_failures = [var.istio_base_version, var.istiod_version]
 }
 
-# Without image_hub the chart keeps its own image source
-run "image_hub_unset_by_default" {
+# Without image_hub the images come from docker.io/istio, not the chart's
+# default: 1.30.x charts point at registry.istio.io/release, retired upstream.
+run "image_hub_defaults_to_docker_hub" {
   command = plan
 
   assert {
-    condition     = length([for s in helm_release.istiod.set : s if s.name == "global.hub"]) == 0
-    error_message = "global.hub must not be set unless image_hub is given"
+    condition     = one([for s in helm_release.istiod.set : s.value if s.name == "global.hub"]) == "docker.io/istio"
+    error_message = "global.hub must default to docker.io/istio"
   }
 
   assert {
@@ -159,6 +160,20 @@ run "image_hub_unset_by_default" {
       length([for s in helm_release.istiod.set : s if s.name == n]) == 1
     ])
     error_message = "image_hub must not drop the replica and autoscale settings"
+  }
+}
+
+# A null image_hub keeps the chart's own image source
+run "image_hub_null_keeps_chart_default" {
+  command = plan
+
+  variables {
+    image_hub = null
+  }
+
+  assert {
+    condition     = length([for s in helm_release.istiod.set : s if s.name == "global.hub"]) == 0
+    error_message = "global.hub must not be set when image_hub is null"
   }
 }
 

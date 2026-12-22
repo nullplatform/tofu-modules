@@ -38,6 +38,21 @@ variable "ip_range_services" {
 }
 
 ###############################################################################
+# OPTIONAL VARIABLES - SHARED VPC
+###############################################################################
+
+variable "network_project_id" {
+  type        = string
+  description = "Project that owns vpc_name and vpc_subnet_name, for a Shared VPC whose host project is not project_id. Empty means project_id, the network living in the cluster's own project. The host project must already grant the cluster project's GKE service agent roles/container.hostServiceAgentUser, and roles/compute.networkUser on the subnet to that agent and to the project's Google APIs service account"
+  default     = ""
+
+  validation {
+    condition     = var.network_project_id == "" || can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.network_project_id))
+    error_message = "network_project_id must be empty or a GCP project ID: 6 to 30 characters, lowercase letters, digits and hyphens, starting with a letter."
+  }
+}
+
+###############################################################################
 # OPTIONAL VARIABLES - AUTOPILOT
 ###############################################################################
 

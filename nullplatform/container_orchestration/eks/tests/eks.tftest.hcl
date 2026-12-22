@@ -662,3 +662,90 @@ run "main_gateway_rejects_dotted_namespace" {
 
   expect_failures = [var.gateway_namespace]
 }
+
+run "with_alb_autocreate" {
+  command = plan
+
+  variables {
+    public_balancer_name           = "my-public-balancer"
+    alb_autocreate_enabled         = true
+    alb_autocreate_name_prefix     = "spin-auto-"
+    alb_autocreate_timeout_seconds = 600
+  }
+
+  assert {
+    condition = jsondecode(nullplatform_provider_config.eks_config.attributes).balancer == {
+      public_name                = "my-public-balancer"
+      autocreate_enabled         = true
+      autocreate_name_prefix     = "spin-auto-"
+      autocreate_timeout_seconds = 600
+    }
+    error_message = "Balancer should carry the autocreate settings with their types"
+  }
+}
+
+run "with_alb_autocreate_disabled" {
+  command = plan
+
+  variables {
+    alb_autocreate_enabled = false
+  }
+
+  assert {
+    condition     = jsondecode(nullplatform_provider_config.eks_config.attributes).balancer == { autocreate_enabled = false }
+    error_message = "An explicit false should be sent, not dropped"
+  }
+}
+
+run "without_alb_autocreate" {
+  command = plan
+
+  variables {
+    public_balancer_name = "my-public-balancer"
+  }
+
+  assert {
+    condition     = jsondecode(nullplatform_provider_config.eks_config.attributes).balancer == { public_name = "my-public-balancer" }
+    error_message = "Balancer should not contain autocreate keys when unset"
+  }
+}
+
+run "rejects_long_alb_autocreate_name_prefix" {
+  command = plan
+
+  variables {
+    alb_autocreate_name_prefix = "a-prefix-that-is-too-long"
+  }
+
+  expect_failures = [var.alb_autocreate_name_prefix]
+}
+
+run "rejects_uppercase_alb_autocreate_name_prefix" {
+  command = plan
+
+  variables {
+    alb_autocreate_name_prefix = "Spin-"
+  }
+
+  expect_failures = [var.alb_autocreate_name_prefix]
+}
+
+run "rejects_non_integer_alb_autocreate_timeout" {
+  command = plan
+
+  variables {
+    alb_autocreate_timeout_seconds = 1.5
+  }
+
+  expect_failures = [var.alb_autocreate_timeout_seconds]
+}
+
+run "rejects_zero_alb_autocreate_timeout" {
+  command = plan
+
+  variables {
+    alb_autocreate_timeout_seconds = 0
+  }
+
+  expect_failures = [var.alb_autocreate_timeout_seconds]
+}

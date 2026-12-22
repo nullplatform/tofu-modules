@@ -10,6 +10,11 @@ resource "kubernetes_namespace_v1" "nullplatform_tools" {
     labels = {
       name                           = var.namespace
       "app.kubernetes.io/managed-by" = "Helm"
+      # The agent creates its workers here, and its admission policy, when
+      # turned on, only lets it write in namespaces carrying nullplatform=true.
+      # Scopes still do not run here: the k8s scope reserves the namespace its
+      # worker runs in, which is this one unless workers run in another one
+      nullplatform = "true"
     }
     annotations = {
       "openshift.io/cluster-monitoring" = "true"
@@ -24,6 +29,11 @@ resource "kubernetes_namespace_v1" "nullplatform_applications" {
     name = "nullplatform"
     labels = {
       name = "nullplatform"
+      # Marks the namespace as managed by nullplatform: the k8s scope trusts
+      # namespaces carrying nullplatform=true, as it does the ones it creates,
+      # and the agent's admission policy, when turned on, only lets it write
+      # in them
+      nullplatform = "true"
     }
   }
 }
@@ -34,8 +44,8 @@ resource "kubernetes_namespace_v1" "nullplatform_applications" {
 
 resource "helm_release" "base" {
   name       = "nullplatform-base"
-  chart      = "nullplatform-base"
-  repository = "https://nullplatform.github.io/helm-charts"
+  chart      = var.nullplatform_base_helm_chart
+  repository = var.nullplatform_base_helm_repository
   namespace  = var.namespace
   version    = var.nullplatform_base_helm_version
 

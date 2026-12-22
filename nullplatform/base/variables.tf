@@ -9,6 +9,19 @@ variable "nullplatform_base_helm_version" {
   }
 }
 
+variable "nullplatform_base_helm_repository" {
+  description = "Helm repository the base chart is installed from, e.g. a private mirror. Null installs nullplatform_base_helm_chart as a local path instead, for testing an unreleased chart; nullplatform_base_helm_version must then be the version in its Chart.yaml, and is not checked against the features it needs."
+  type        = string
+  default     = "https://nullplatform.github.io/helm-charts"
+}
+
+variable "nullplatform_base_helm_chart" {
+  description = "Base chart name in nullplatform_base_helm_repository, or a path to the chart directory when nullplatform_base_helm_repository is null."
+  type        = string
+  default     = "nullplatform-base"
+  nullable    = false
+}
+
 variable "namespace" {
   description = "Kubernetes namespace where the agent runs."
   type        = string
@@ -138,6 +151,86 @@ variable "gateway_in_cluster_ports" {
   validation {
     condition     = length(var.gateway_in_cluster_ports) > 0 && length(distinct(var.gateway_in_cluster_ports)) == length(var.gateway_in_cluster_ports) && alltrue([for p in var.gateway_in_cluster_ports : p == floor(p) && p >= 1 && p <= 65535 && !contains([443, 15000, 15001, 15004, 15006, 15008, 15009, 15020, 15021, 15090], p)])
     error_message = "Ports must be a non-empty list of unique integers in 1-65535, excluding 443 and Istio's reserved 15000, 15001, 15004, 15006, 15008, 15009, 15020, 15021, 15090."
+  }
+}
+
+variable "gateway_additional" {
+  description = <<-EOT
+    Extra gateways the base chart creates in the gateway namespace besides the internal (gateway-private) and public
+    ones. Each gets the same Gateway, 80->443 redirect HTTPRoute, HPA and PDB. Scopes attach their routes to them
+    through additional_private_gateways / additional_public_gateways in nullplatform/container_orchestration.
+    Only name is required. load_balancer_type defaults to "internal"; the TLS secret follows it (wildcard-tls-internal
+    for internal, wildcard-tls for external) unless tls_secret_name is set. aws.name, the load balancer's name in AWS,
+    defaults to name: changing it on an existing gateway replaces its load balancer, address and DNS name.
+    Requires nullplatform_base_helm_version >= 2.46.0; older charts ignore the list.
+  EOT
+  type = list(object({
+    name               = string
+    enabled            = optional(bool, true)
+    load_balancer_type = optional(string, "internal")
+    tls_secret_name    = optional(string, "")
+    addresses = optional(list(object({
+      type  = optional(string, "IPAddress")
+      value = string
+    })), [])
+    autoscaling = optional(object({
+      min_replicas = optional(number, 2)
+      max_replicas = optional(number, 10)
+    }), {})
+    aws = optional(object({
+      name              = optional(string)
+      security_group_id = optional(string, "")
+      dns_name          = optional(string, "")
+    }), {})
+    azure = optional(object({
+      subnet = optional(string, "")
+      nsg_id = optional(string, "")
+    }), {})
+    gcp = optional(object({
+      firewall_name = optional(string, "")
+    }), {})
+    oci = optional(object({
+      subnet                        = optional(string, "")
+      security_list_management_mode = optional(string, "")
+      network_security_group_ids    = optional(string, "")
+    }), {})
+  }))
+  default = []
+
+  validation {
+    condition = alltrue([for gw in var.gateway_additional :
+      can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", gw.name))
+    ])
+    error_message = "gateway_additional: each name must be a lowercase DNS label (up to 63 characters)."
+  }
+
+  validation {
+    condition = length(distinct([for gw in var.gateway_additional : gw.name])) == length(var.gateway_additional) && alltrue([
+      for gw in var.gateway_additional : !contains(["gateway-private", var.gateway_public_name], gw.name)
+    ])
+    error_message = "gateway_additional: names must be unique and different from gateway-private and gateway_public_name."
+  }
+
+  validation {
+    condition     = alltrue([for gw in var.gateway_additional : contains(["internal", "external"], gw.load_balancer_type)])
+    error_message = "gateway_additional: load_balancer_type must be \"internal\" or \"external\"."
+  }
+
+  validation {
+    condition     = alltrue([for gw in var.gateway_additional : gw.autoscaling.min_replicas >= 1 && gw.autoscaling.min_replicas <= gw.autoscaling.max_replicas])
+    error_message = "gateway_additional: autoscaling.min_replicas must be at least 1 and not above max_replicas."
+  }
+
+  validation {
+    condition = length(var.gateway_additional) == 0 || var.nullplatform_base_helm_repository == null || (
+      can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
+      try(
+        tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
+        (tonumber(split(".", var.nullplatform_base_helm_version)[0]) == 2 && tonumber(split(".", var.nullplatform_base_helm_version)[1]) >= 46),
+        false
+      )
+    )
+    error_message = "gateway_additional needs nullplatform_base_helm_version 2.46.0 or later; older base charts ignore it and create no extra gateways. A local chart (nullplatform_base_helm_repository = null) is not checked."
   }
 }
 ############################################

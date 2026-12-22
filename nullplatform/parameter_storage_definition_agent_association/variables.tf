@@ -52,3 +52,21 @@ variable "entrypoint" {
   type        = string
   default     = "/app/pkg/parameters/entrypoint"
 }
+
+variable "filters" {
+  description = <<-EOT
+    MongoDB-style filter expression (an object, not a JSON string) a parameter event
+    must match to reach this channel. null or {} (default null) = no filter: the
+    channel receives every parameters event of its NRN. Use it to split channels
+    that share an NRN, e.g. one per environment. Example (confirm the key path
+    against the parameter event payload before relying on it):
+      { "provider.attributes.setup.address" = "https://vault.example.com" }
+  EOT
+  type        = any
+  default     = null
+
+  validation {
+    condition     = var.filters == null || can(keys(var.filters))
+    error_message = "filters must be an object filter expression, not a JSON string or a list."
+  }
+}
