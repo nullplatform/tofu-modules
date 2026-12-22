@@ -22,7 +22,7 @@ The module constructs a set of nested locals that merge optional inputs into str
 
 ```hcl
 module "aks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.32.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
@@ -85,6 +85,7 @@ resource "example_resource" "this" {
 | <a name="input_public_gateway_name"></a> [public\_gateway\_name](#input\_public\_gateway\_name) | Name of the public Application Gateway in AKS | `string` | n/a | yes |
 | <a name="input_resource_group"></a> [resource\_group](#input\_resource\_group) | Name of the resource group containing the AKS cluster | `string` | n/a | yes |
 | <a name="input_service_account_name"></a> [service\_account\_name](#input\_service\_account\_name) | The name of the Kubernetes service account used for deployments | `string` | `""` | no |
+| <a name="input_service_to_service_enabled"></a> [service\_to\_service\_enabled](#input\_service\_to\_service\_enabled) | Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default | `bool` | `null` | no |
 | <a name="input_traffic_manager_version"></a> [traffic\_manager\_version](#input\_traffic\_manager\_version) | No default: every install pins this deliberately — see VERSIONS.md. Tag for the traffic manager sidecar container | `string` | n/a | yes |
 <!-- END_TF_DOCS -->
 
@@ -146,6 +147,11 @@ resource "example_resource" "this" {
     {
       "name": "additional_private_gateways",
       "description": "Extra gateways the HTTPRoute of private scopes is also attached to, besides the private gateway. namespace defaults to the gateway namespace. Every gateway must exist in the cluster",
+      "required": false
+    },
+    {
+      "name": "service_to_service_enabled",
+      "description": "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default",
       "required": false
     },
     {
@@ -215,6 +221,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "89ac1fd90dc1c9b3e28700220c7586f2"
+  "hash": "6c4e6da600d3328280c34844b3a884d9"
 }
 END_AI_METADATA -->

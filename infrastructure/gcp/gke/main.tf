@@ -20,10 +20,11 @@ module "gke" {
   region              = var.location
   deletion_protection = var.deletion_protection_enabled
 
-  network           = var.vpc_name
-  subnetwork        = var.vpc_subnet_name
-  ip_range_pods     = var.ip_range_pods
-  ip_range_services = var.ip_range_services
+  network            = var.vpc_name
+  subnetwork         = var.vpc_subnet_name
+  network_project_id = local.network_project_id
+  ip_range_pods      = var.ip_range_pods
+  ip_range_services  = var.ip_range_services
 
   # Private cluster with public endpoint
   enable_private_endpoint = false
@@ -63,10 +64,11 @@ module "gke_autopilot" {
   region              = var.location
   deletion_protection = var.deletion_protection_enabled
 
-  network           = var.vpc_name
-  subnetwork        = var.vpc_subnet_name
-  ip_range_pods     = var.ip_range_pods
-  ip_range_services = var.ip_range_services
+  network            = var.vpc_name
+  subnetwork         = var.vpc_subnet_name
+  network_project_id = local.network_project_id
+  ip_range_pods      = var.ip_range_pods
+  ip_range_services  = var.ip_range_services
 
   # Private cluster with public endpoint
   enable_private_endpoint = false

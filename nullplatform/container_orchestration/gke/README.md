@@ -22,7 +22,7 @@ The module constructs a set of locals that merge gateway configuration (public/p
 
 ```hcl
 module "gke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.32.0"
 
   cluster_name            = "your-cluster-name"
   location                = "your-location"
@@ -84,6 +84,7 @@ resource "example_resource" "this" {
 | <a name="input_private_gateway_name"></a> [private\_gateway\_name](#input\_private\_gateway\_name) | Name of the private gateway | `string` | `""` | no |
 | <a name="input_public_gateway_name"></a> [public\_gateway\_name](#input\_public\_gateway\_name) | Name of the public gateway | `string` | n/a | yes |
 | <a name="input_service_account_name"></a> [service\_account\_name](#input\_service\_account\_name) | The name of the Kubernetes service account used for deployments | `string` | `""` | no |
+| <a name="input_service_to_service_enabled"></a> [service\_to\_service\_enabled](#input\_service\_to\_service\_enabled) | Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default | `bool` | `null` | no |
 | <a name="input_traffic_manager_version"></a> [traffic\_manager\_version](#input\_traffic\_manager\_version) | No default: every install pins this deliberately — see VERSIONS.md. Tag for the traffic manager sidecar container | `string` | n/a | yes |
 <!-- END_TF_DOCS -->
 
@@ -148,6 +149,11 @@ resource "example_resource" "this" {
       "required": false
     },
     {
+      "name": "service_to_service_enabled",
+      "description": "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default",
+      "required": false
+    },
+    {
       "name": "naming_strategy",
       "description": "How Kubernetes object names are built: 'ids' (e.g. d-123456-789012), 'qualified' (application and scope slugs) or 'custom' (the naming patterns). Existing objects are never renamed. Defaults to 'qualified'",
       "required": false
@@ -209,6 +215,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "0651ceea1ce42a15b9bc6a64701fa0a4"
+  "hash": "5c36107fec8a4202d04d531d5b3d0728"
 }
 END_AI_METADATA -->

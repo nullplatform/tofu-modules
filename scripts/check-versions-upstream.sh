@@ -36,8 +36,8 @@ upstream_for() {
     '`nullplatform-agent` chart')       echo 'gh-tag:nullplatform/helm-charts:nullplatform-agent-' ;;
     '`cert-manager` chart')             echo 'gh-release:cert-manager/cert-manager' ;;
     '`prometheus` chart')               echo 'helm-index:https://prometheus-community.github.io/helm-charts/index.yaml:prometheus' ;;
-    '`istio-base` chart')               echo 'helm-index:https://istio-release.storage.googleapis.com/charts/index.yaml:base' ;;
-    '`istiod` chart')                   echo 'helm-index:https://istio-release.storage.googleapis.com/charts/index.yaml:istiod' ;;
+    '`istio-base` chart')               echo 'helm-index:https://blob.istio.io/istio-release/charts/index.yaml:base' ;;
+    '`istiod` chart')                   echo 'helm-index:https://blob.istio.io/istio-release/charts/index.yaml:istiod' ;;
     '`gateway-api` CRDs')               echo 'istio-gomod' ;;
     '`k8s-logs-controller`')            echo 'ecr:nullplatform/k8s-logs-controller' ;;
     '`controlplane-agent`')             echo 'ecr:nullplatform/controlplane-agent' ;;
@@ -211,7 +211,7 @@ gh_tag_latest() {
 # authoritative list of published chart versions and needs no tag pagination.
 helm_index_latest() {
   local url="$1" chart="$2"
-  curl -fsS "$url" | awk -v chart="  $chart:" '
+  curl -fsSL "$url" | awk -v chart="  $chart:" '
     $0 == chart { inchart = 1; next }
     inchart && /^  [a-zA-Z]/ { inchart = 0 }
     inchart && $1 == "version:" { print $2 }

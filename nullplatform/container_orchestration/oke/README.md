@@ -21,7 +21,7 @@ The module creates a single nullplatform_provider_config resource of type 'oke' 
 
 ```hcl
 module "oke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/oke?ref=v9.21.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/oke?ref=v9.32.0"
 
   cluster_name = "your-cluster-name"
   nrn          = "your-nrn"
@@ -72,6 +72,7 @@ resource "example_resource" "this" {
 | <a name="input_private_gateway_name"></a> [private\_gateway\_name](#input\_private\_gateway\_name) | Name of the private gateway | `string` | `"private-gateway"` | no |
 | <a name="input_public_gateway_name"></a> [public\_gateway\_name](#input\_public\_gateway\_name) | Name of the public gateway | `string` | `"public-gateway"` | no |
 | <a name="input_region"></a> [region](#input\_region) | OCI region where the OKE cluster is deployed | `string` | n/a | yes |
+| <a name="input_service_to_service_enabled"></a> [service\_to\_service\_enabled](#input\_service\_to\_service\_enabled) | Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default | `bool` | `null` | no |
 <!-- END_TF_DOCS -->
 
 <!-- BEGIN_AI_METADATA
@@ -142,9 +143,14 @@ resource "example_resource" "this" {
       "name": "private_gateway_name",
       "description": "Name of the private gateway",
       "required": false
+    },
+    {
+      "name": "service_to_service_enabled",
+      "description": "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default",
+      "required": false
     }
   ],
   "outputs": [],
-  "hash": "fd51b85b010a1a67cd241c9cba590084"
+  "hash": "4b2b40a35a7b8ab379b3ceaf7c47cabb"
 }
 END_AI_METADATA -->

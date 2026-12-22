@@ -75,6 +75,7 @@ gateway:
       minReplicas: 2
       maxReplicas: 10
     loadBalancerType: "${gateway_public_load_balancer_type}"
+  additional: ${gateway_additional}
 # Logging configurations
 logging:
   enabled: ${logging_enabled}

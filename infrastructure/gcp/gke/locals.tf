@@ -10,4 +10,8 @@ locals {
   node_pools = [
     for pool in var.node_pools : { for k, v in pool : k => v if v != null }
   ]
+
+  # The wrapped modules treat an empty network_project_id as project_id too;
+  # resolving it here keeps the value the cluster references in one place.
+  network_project_id = var.network_project_id != "" ? var.network_project_id : var.project_id
 }

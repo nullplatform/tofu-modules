@@ -270,3 +270,9 @@ variable "addon_versions" {
     error_message = "addon_versions only accepts the addons this module installs: aws-ebs-csi-driver, coredns, eks-pod-identity-agent, kube-proxy, vpc-cni."
   }
 }
+
+variable "enable_network_policy" {
+  description = "Enforce Kubernetes NetworkPolicies through the vpc-cni addon. Without it EKS accepts NetworkPolicy objects and ignores them. Turning it on also starts enforcing any NetworkPolicy already in the cluster. Requires vpc-cni >= 1.14.0; does not apply to EKS Auto Mode."
+  type        = bool
+  default     = true
+}

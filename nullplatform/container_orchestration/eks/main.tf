@@ -13,6 +13,9 @@ locals {
       private_name = var.private_balancer_name
     } : k => v if v != "" },
     var.alb_capacity_threshold != null ? { alb_capacity_threshold = var.alb_capacity_threshold } : {},
+    var.alb_autocreate_enabled != null ? { autocreate_enabled = var.alb_autocreate_enabled } : {},
+    var.alb_autocreate_name_prefix != "" ? { autocreate_name_prefix = var.alb_autocreate_name_prefix } : {},
+    var.alb_autocreate_timeout_seconds != null ? { autocreate_timeout_seconds = var.alb_autocreate_timeout_seconds } : {},
     length(var.additional_public_balancer_names) > 0 ? { additional_public_names = var.additional_public_balancer_names } : {},
     length(var.additional_private_balancer_names) > 0 ? { additional_private_names = var.additional_private_balancer_names } : {},
   )
