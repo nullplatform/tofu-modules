@@ -621,11 +621,11 @@ run "service_to_service_absent_by_default" {
         version = "1.8.0"
       }
     })
-    error_message = "gateway.service_to_service should not be sent when no service_to_service_* variable is set"
+    error_message = "gateway.service_to_service should not be sent when service_to_service_enabled is not set"
   }
 }
 
-run "service_to_service_enabled_sends_spec_defaults" {
+run "service_to_service_enabled_is_sent" {
   command = plan
 
   variables {
@@ -644,7 +644,6 @@ run "service_to_service_enabled_sends_spec_defaults" {
         public_name = "istio-ingress"
         service_to_service = {
           enabled = true
-          mode    = "shared"
         }
       }
       naming = {
@@ -654,49 +653,7 @@ run "service_to_service_enabled_sends_spec_defaults" {
         version = "1.8.0"
       }
     })
-    error_message = "gateway.service_to_service should carry enabled and the spec's default mode, as the API stores it"
-  }
-}
-
-run "service_to_service_all_settings" {
-  command = plan
-
-  variables {
-    service_to_service_enabled         = true
-    service_to_service_mode            = "dedicated"
-    service_to_service_gateway_name    = "gateway-in-cluster"
-    service_to_service_listener_prefix = "in-cluster-"
-    service_to_service_cluster_domain  = "cluster.local"
-    service_to_service_name_pattern    = "{.application.slug}-{.scope.slug}"
-  }
-
-  assert {
-    condition = nullplatform_provider_config.aks_config.attributes == jsonencode({
-      cluster = {
-        id             = "my-aks-cluster"
-        namespace      = "nullplatform"
-        resource_group = "my-aks-resource-group"
-      }
-      gateway = {
-        namespace   = "istio-ingress"
-        public_name = "istio-ingress"
-        service_to_service = {
-          cluster_domain  = "cluster.local"
-          enabled         = true
-          gateway_name    = "gateway-in-cluster"
-          listener_prefix = "in-cluster-"
-          mode            = "dedicated"
-          name_pattern    = "{.application.slug}-{.scope.slug}"
-        }
-      }
-      naming = {
-        strategy = "qualified"
-      }
-      traffic_manager = {
-        version = "1.8.0"
-      }
-    })
-    error_message = "gateway.service_to_service should carry every set field, with enabled as a boolean"
+    error_message = "gateway.service_to_service should carry only enabled"
   }
 }
 
@@ -719,7 +676,6 @@ run "service_to_service_disabled_is_sent" {
         public_name = "istio-ingress"
         service_to_service = {
           enabled = false
-          mode    = "shared"
         }
       }
       naming = {
@@ -731,44 +687,4 @@ run "service_to_service_disabled_is_sent" {
     })
     error_message = "an explicit false should be sent, to turn the feature off over an inherited provider"
   }
-}
-
-run "service_to_service_rejects_unknown_mode" {
-  command = plan
-
-  variables {
-    service_to_service_mode = "mesh"
-  }
-
-  expect_failures = [var.service_to_service_mode]
-}
-
-run "service_to_service_rejects_invalid_gateway_name" {
-  command = plan
-
-  variables {
-    service_to_service_gateway_name = "Gateway_In_Cluster"
-  }
-
-  expect_failures = [var.service_to_service_gateway_name]
-}
-
-run "service_to_service_rejects_invalid_listener_prefix" {
-  command = plan
-
-  variables {
-    service_to_service_listener_prefix = "-in-cluster"
-  }
-
-  expect_failures = [var.service_to_service_listener_prefix]
-}
-
-run "service_to_service_rejects_invalid_name_pattern" {
-  command = plan
-
-  variables {
-    service_to_service_name_pattern = "{.application.slug} {.scope.slug}"
-  }
-
-  expect_failures = [var.service_to_service_name_pattern]
 }
