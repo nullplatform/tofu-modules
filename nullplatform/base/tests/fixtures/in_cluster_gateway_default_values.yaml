@@ -76,12 +76,7 @@ gateway:
       maxReplicas: 10
     loadBalancerType: "external"
   inCluster:
-    enabled: false
-    mode: "shared"
-    ports: [80]
-    hostname: "*.svc.cluster.local"
-    dedicated:
-      hostname: ""
+    ports: [8080]
 # Logging configurations
 logging:
   enabled: true

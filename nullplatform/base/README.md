@@ -136,17 +136,15 @@ module "base" {
   logging_controller_image_tag   = "your-logging-controller-image-tag"
   nullplatform_base_helm_version = "your-nullplatform-base-helm-version"
 
-  gateway_in_cluster_enabled = true
-  gateway_in_cluster_mode    = "shared" # or "dedicated"
-  gateway_in_cluster_ports   = [80, 8080]
+  gateway_in_cluster_ports = [8080, 9090]
 }
 ```
 
 Prerequisites:
 
-- Istio >= 1.22 (>= 1.26 for `gateway_in_cluster_dedicated_resources`).
+- Istio >= 1.22.
 - Gateway API CRDs >= v1.2. The default `gateway_api_crd_ref` (v1.5.1) needs Kubernetes >= 1.31.
-- Shared mode adds each in-cluster port as a listener on the private load balancer: restrict those ports with its security groups / NSGs / firewall rules.
+- Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
 
 ## Using Outputs
 
