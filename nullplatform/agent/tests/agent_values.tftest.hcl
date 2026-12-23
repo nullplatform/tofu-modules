@@ -16,6 +16,20 @@ variables {
   worker_orchestrator = true
 }
 
+# The chart deploys into .Values.namespace, not the release namespace.
+run "agent_deploys_into_its_namespace" {
+  command = plan
+
+  variables {
+    namespace = "my-agent"
+  }
+
+  assert {
+    condition     = helm_release.agent.namespace == "my-agent" && yamldecode(helm_release.agent.values[0]).namespace == "my-agent"
+    error_message = "The chart's namespace value should follow var.namespace, like the release"
+  }
+}
+
 ################################################################################
 # Traffic manager image
 ################################################################################
