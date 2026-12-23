@@ -22,7 +22,7 @@ The module constructs a set of locals that merge optional fields (authentication
 
 ```hcl
 module "aks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.32.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.33.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
@@ -36,7 +36,7 @@ module "aks" {
 
 ```hcl
 module "aks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.32.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.33.0"
 
   additional_private_gateways = "your-additional-private-gateways"  # Required when public_gateway_name = "<valid DNS subdomain>"
   additional_public_gateways  = "your-additional-public-gateways"  # Required when public_gateway_name = "<valid DNS subdomain>"
@@ -54,7 +54,7 @@ module "aks" {
 
 ```hcl
 module "aks" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.32.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.33.0"
 
   cluster_name            = "your-cluster-name"
   nrn                     = "your-nrn"
