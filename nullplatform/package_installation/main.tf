@@ -18,12 +18,24 @@ data "nullplatform_package" "this" {
 # New services and scopes under visible_to are born with default_revision_id.
 # The installation does not follow the publisher's default afterwards: moving
 # to another version is changing var.package_version.
+#
+# A version published with its manifest (`np package publish`) is installed by
+# running it, as `np package install` does: the platform creates what the
+# manifest says for install, the tasks of its install hooks run on the machine
+# running the apply, and what was made is recorded on the installation and
+# removed when it is destroyed. A version that keeps no manifest is installed
+# by its installation alone, as before. Left at their defaults, the three
+# arguments below are not sent.
 ################################################################################
 resource "nullplatform_package_installation" "this" {
   nrn                 = var.nrn
   package_id          = data.nullplatform_package.this.id
   default_revision_id = data.nullplatform_package.this.revision_id
   visible_to          = var.visible_to
+
+  meta     = var.meta == null ? null : jsonencode(var.meta)
+  imports  = length(var.imports) > 0 ? var.imports : null
+  no_hooks = var.no_hooks ? true : null
 }
 
 ################################################################################

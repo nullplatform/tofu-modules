@@ -127,3 +127,68 @@ run "a_tag_is_not_a_version" {
 
   expect_failures = [var.package_version]
 }
+
+# What a version that keeps a manifest takes. Left at their defaults, none of
+# the three reaches the installation: a module call that names none of them
+# plans what it planned before.
+run "the_run_arguments_are_not_sent_by_default" {
+  command = plan
+
+  assert {
+    condition     = nullplatform_package_installation.this.imports == null && nullplatform_package_installation.this.no_hooks == null
+    error_message = "With no imports and hooks left on, neither argument must be sent"
+  }
+}
+
+run "meta_imports_and_no_hooks_reach_the_installation" {
+  command = plan
+
+  variables {
+    meta     = { time_zone = "UTC", retries = 3 }
+    imports  = { "scope-type" = "dummy-scope-type-id" }
+    no_hooks = true
+  }
+
+  assert {
+    condition     = jsondecode(nullplatform_package_installation.this.meta) == { time_zone = "UTC", retries = 3 }
+    error_message = "meta must reach the installation as the JSON of what was given"
+  }
+
+  assert {
+    condition     = nullplatform_package_installation.this.imports == tomap({ "scope-type" = "dummy-scope-type-id" })
+    error_message = "imports must reach the installation unchanged"
+  }
+
+  assert {
+    condition     = nullplatform_package_installation.this.no_hooks == true
+    error_message = "no_hooks must reach the installation"
+  }
+}
+
+run "what_installing_made_is_reported" {
+  command = apply
+
+  override_resource {
+    target = nullplatform_package_installation.this
+    values = {
+      id              = "dummy-installation-id"
+      default_version = "1.2.3"
+      status          = "active"
+      message         = ""
+      resources = [
+        { name = "workflow", resource_type = "hook", id = "dummy-workflow", ref = "hook/workflow", origin = "created", version = "1.2.3" },
+      ]
+      outputs = { "workflow.key" = "dummy-workflow" }
+    }
+  }
+
+  assert {
+    condition     = output.status == "active" && output.message == ""
+    error_message = "status and message must be the installation's"
+  }
+
+  assert {
+    condition     = output.resources[0].ref == "hook/workflow" && output.outputs["workflow.key"] == "dummy-workflow"
+    error_message = "resources and outputs must report what installing made and what its tasks answered"
+  }
+}
