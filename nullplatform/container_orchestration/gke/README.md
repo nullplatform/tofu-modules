@@ -6,29 +6,57 @@ Configures a GKE cluster provider in Nullplatform by creating a nullplatform_pro
 
 ## Architecture
 
-The module constructs a set of locals that merge gateway configuration (public/private names, namespace, additional gateways), resource management ratios, security settings (image pull secrets, service account), and naming strategy into a single attributes map. This map is JSON-encoded and passed to a single nullplatform_provider_config resource of type 'gke-configuration', which registers the GKE cluster with the Nullplatform control plane. Input variables flow through conditional merge logic to omit empty/default values from the final attributes payload, ensuring only explicitly set options are transmitted to the provider config API.
+The module constructs a set of locals that merge gateway configuration (public/private names, namespace, additional gateways), resource management ratios, security settings, traffic manager version, and naming strategy into a single attributes map. A single nullplatform_provider_config resource of type 'gke-configuration' is created using the NRN, optional dimensions, and the JSON-encoded attributes map. Input variables flow through locals that filter out empty/null values before being encoded, ensuring only explicitly set options are included in the provider configuration payload.
 
 ## Features
 
-- Creates a nullplatform_provider_config resource that registers a GKE cluster with the Nullplatform control plane
-- Configures public and private Kubernetes Gateway API gateway references with DNS-validated name constraints
-- Supports additional public and private gateway attachments for HTTPRoute multi-gateway routing
-- Pins the traffic manager sidecar container to an explicit, non-moving version tag
-- Configures Kubernetes object naming strategy with 'ids', 'qualified', or 'custom' pattern modes
-- Sets resource management tuning parameters including memory/CPU ratio, request-to-limit ratios, and max milicores
-- Configures pod security context via image pull secrets and a named Kubernetes service account
+- Creates a nullplatform_provider_config resource to register GKE cluster settings with the Nullplatform control plane
+- Configures public and private gateway names with optional namespace and additional gateway attachments for HTTPRoute binding
+- Pins traffic manager sidecar container to an explicit version tag, rejecting moving references like 'latest' or 'main'
+- Supports nginx or istio traffic proxy selection for HTTP metrics collection on scopes
+- Configures Kubernetes object naming strategy with ids, qualified, or custom pattern modes
+- Applies resource management tuning via memory/CPU ratio, request-to-limit ratio, and max milicores limits
+- Supports dynamic Kubernetes object modification via configurable object_modifiers selectors and actions
 
 ## Basic Usage
 
 ```hcl
 module "gke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.32.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.33.0"
 
   cluster_name            = "your-cluster-name"
   location                = "your-location"
   nrn                     = "your-nrn"
   public_gateway_name     = "your-public-gateway-name"
   traffic_manager_version = "your-traffic-manager-version"
+}
+```
+
+### Usage with Public Gateway (regex-validated name)
+
+```hcl
+module "gke" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.33.0"
+
+  cluster_name            = "your-cluster-name"
+  location                = "your-location"
+  nrn                     = "your-nrn"
+  public_gateway_name     = "public_gateway_name"
+  traffic_manager_version = "your-traffic-manager-version"
+}
+```
+
+### Usage with Traffic Manager Pinned Version
+
+```hcl
+module "gke" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.33.0"
+
+  cluster_name            = "your-cluster-name"
+  location                = "your-location"
+  nrn                     = "your-nrn"
+  public_gateway_name     = "your-public-gateway-name"
+  traffic_manager_version = "traffic_manager_version"
 }
 ```
 
@@ -85,21 +113,22 @@ resource "example_resource" "this" {
 | <a name="input_public_gateway_name"></a> [public\_gateway\_name](#input\_public\_gateway\_name) | Name of the public gateway | `string` | n/a | yes |
 | <a name="input_service_account_name"></a> [service\_account\_name](#input\_service\_account\_name) | The name of the Kubernetes service account used for deployments | `string` | `""` | no |
 | <a name="input_traffic_manager_version"></a> [traffic\_manager\_version](#input\_traffic\_manager\_version) | No default: every install pins this deliberately — see VERSIONS.md. Tag for the traffic manager sidecar container | `string` | n/a | yes |
+| <a name="input_traffic_proxy"></a> [traffic\_proxy](#input\_traffic\_proxy) | Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC\_PROXY applies | `string` | `null` | no |
 <!-- END_TF_DOCS -->
 
 <!-- BEGIN_AI_METADATA
 {
   "name": "gke",
   "description": "Configures a GKE cluster provider in Nullplatform by creating a nullplatform_provider_config resource with gateway, traffic manager, resource management, security, and naming settings",
-  "architecture": "The module constructs a set of locals that merge gateway configuration (public/private names, namespace, additional gateways), resource management ratios, security settings (image pull secrets, service account), and naming strategy into a single attributes map. This map is JSON-encoded and passed to a single nullplatform_provider_config resource of type 'gke-configuration', which registers the GKE cluster with the Nullplatform control plane. Input variables flow through conditional merge logic to omit empty/default values from the final attributes payload, ensuring only explicitly set options are transmitted to the provider config API.",
+  "architecture": "The module constructs a set of locals that merge gateway configuration (public/private names, namespace, additional gateways), resource management ratios, security settings, traffic manager version, and naming strategy into a single attributes map. A single nullplatform_provider_config resource of type 'gke-configuration' is created using the NRN, optional dimensions, and the JSON-encoded attributes map. Input variables flow through locals that filter out empty/null values before being encoded, ensuring only explicitly set options are included in the provider configuration payload.",
   "features": [
-    "Creates a nullplatform_provider_config resource that registers a GKE cluster with the Nullplatform control plane",
-    "Configures public and private Kubernetes Gateway API gateway references with DNS-validated name constraints",
-    "Supports additional public and private gateway attachments for HTTPRoute multi-gateway routing",
-    "Pins the traffic manager sidecar container to an explicit, non-moving version tag",
-    "Configures Kubernetes object naming strategy with 'ids', 'qualified', or 'custom' pattern modes",
-    "Sets resource management tuning parameters including memory/CPU ratio, request-to-limit ratios, and max milicores",
-    "Configures pod security context via image pull secrets and a named Kubernetes service account"
+    "Creates a nullplatform_provider_config resource to register GKE cluster settings with the Nullplatform control plane",
+    "Configures public and private gateway names with optional namespace and additional gateway attachments for HTTPRoute binding",
+    "Pins traffic manager sidecar container to an explicit version tag, rejecting moving references like 'latest' or 'main'",
+    "Supports nginx or istio traffic proxy selection for HTTP metrics collection on scopes",
+    "Configures Kubernetes object naming strategy with ids, qualified, or custom pattern modes",
+    "Applies resource management tuning via memory/CPU ratio, request-to-limit ratio, and max milicores limits",
+    "Supports dynamic Kubernetes object modification via configurable object_modifiers selectors and actions"
   ],
   "inputs": [
     {
@@ -145,6 +174,11 @@ resource "example_resource" "this" {
     {
       "name": "additional_private_gateways",
       "description": "Extra gateways the HTTPRoute of private scopes is also attached to, besides the private gateway. namespace defaults to the gateway namespace. Every gateway must exist in the cluster",
+      "required": false
+    },
+    {
+      "name": "traffic_proxy",
+      "description": "Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC_PROXY applies",
       "required": false
     },
     {
@@ -209,6 +243,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "0651ceea1ce42a15b9bc6a64701fa0a4"
+  "hash": "f7c1f5a6746bca4ab6db20f32fd27a63"
 }
 END_AI_METADATA -->
