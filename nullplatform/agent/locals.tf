@@ -310,6 +310,7 @@ locals {
   # of the same agent chart values, not a second Helm values layer.
   nullplatform_agent_values = templatefile("${path.module}/templates/nullplatform_agent_values.tmpl.yaml", {
     args                   = local.all_args
+    namespace              = var.namespace
     config_values          = local.all_config
     image_tag              = var.image_tag
     image_repository       = var.image_repository
