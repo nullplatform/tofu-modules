@@ -20,7 +20,7 @@ The example instantiates the checklist module to create a reusable nonprod-sizin
 
 ```hcl
 module "several-actions" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/examples/several-actions?ref=v9.30.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/examples/several-actions?ref=v9.33.0"
 }
 ```
 

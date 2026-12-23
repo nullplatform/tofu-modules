@@ -22,7 +22,7 @@ The module delegates package installation to a child `package_installation` modu
 
 ```hcl
 module "scope_package_installation" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/scope_package_installation?ref=v9.30.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/scope_package_installation?ref=v9.33.0"
 
   nrn                      = "your-nrn"
   package_slug             = "your-package-slug"

@@ -18,6 +18,35 @@
 * **packages:** drop `package.requires_providers` from `scope_definition` and `service_definition`, and the `missing_optional_requirements` output from `package_installation`, `scope_package_installation` and `service_package_installation`: the platform never accepted the declaration and provider 0.0.112 removed both, so a `tofu init -upgrade` under the `>= 0.0.110` pin failed to validate. The modules now require provider >= 0.0.112
 * **external_dns:** support public and private DNS on Azure with ExternalDNS: `label_filter` now applies to the `azure` and `azure-private-dns` providers, and the new `gateway_name` limits route sources to one Gateway, so a public instance keeps internal scopes out of the public zone while an `azure-private-dns` instance publishes them in the Private DNS zone (split-horizon)
 
+## [9.33.0](https://github.com/nullplatform/tofu-modules/compare/v9.32.0...v9.33.0) (2026-12-23)
+
+
+### Features
+
+* **container_orchestration:** add traffic_proxy to eks, aks and gke ([#752](https://github.com/nullplatform/tofu-modules/issues/752)) ([6ea4d25](https://github.com/nullplatform/tofu-modules/commit/6ea4d250e0447c6afa8b8be626930ec5d6a6cd63))
+
+## [9.32.0](https://github.com/nullplatform/tofu-modules/compare/v9.31.0...v9.32.0) (2026-12-21)
+
+
+### Features
+
+* **gke:** take the network from a shared vpc host project ([ea89251](https://github.com/nullplatform/tofu-modules/commit/ea892513b45aaf70a425d10bf5a0cf1e902969bb))
+* **gke:** take the network from a shared vpc host project ([#750](https://github.com/nullplatform/tofu-modules/issues/750)) ([1df5458](https://github.com/nullplatform/tofu-modules/commit/1df54584241edc0ab4e972406a649767c22e6f4d))
+
+## [9.31.0](https://github.com/nullplatform/tofu-modules/compare/v9.30.1...v9.31.0) (2026-12-21)
+
+
+### Features
+
+* **base:** pass additional gateways to the base chart ([#748](https://github.com/nullplatform/tofu-modules/issues/748)) ([0f4ae32](https://github.com/nullplatform/tofu-modules/commit/0f4ae32731860e098c77f4f40fc060c67e5f4d26))
+
+## [9.30.1](https://github.com/nullplatform/tofu-modules/compare/v9.30.0...v9.30.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **istio:** default image_hub to docker.io/istio ([#744](https://github.com/nullplatform/tofu-modules/issues/744)) ([d16694e](https://github.com/nullplatform/tofu-modules/commit/d16694e24cc05529dd84a64a86afef1437e2bcca))
+
 ## [9.30.0](https://github.com/nullplatform/tofu-modules/compare/v9.29.0...v9.30.0) (2026-12-16)
 
 

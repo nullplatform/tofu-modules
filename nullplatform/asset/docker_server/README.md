@@ -20,7 +20,7 @@ This module creates a single nullplatform_provider_config resource of type docke
 
 ```hcl
 module "docker_server" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/asset/docker_server?ref=v9.30.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/asset/docker_server?ref=v9.33.0"
 
   login_server = "your-login-server"
   nrn          = "your-nrn"
