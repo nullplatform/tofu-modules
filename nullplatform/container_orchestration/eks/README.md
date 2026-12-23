@@ -2,21 +2,21 @@
 
 ## Description
 
-Configures a Nullplatform EKS provider configuration resource that registers an Amazon EKS cluster with the Nullplatform platform, defining traffic routing, gateway, resource management, security, and naming settings
+Configures a Nullplatform EKS provider configuration resource that registers an Amazon EKS cluster with the Nullplatform platform, defining traffic routing, naming, resource management, and security settings for scope deployments
 
 ## Architecture
 
-The module constructs a set of deeply merged local maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming) from input variables, then serializes the merged result as a JSON-encoded attributes string passed to a single nullplatform_provider_config resource of type 'eks-configuration'. Optional fields are conditionally omitted from the merged map using if-guards so the Nullplatform API receives only explicitly set values, avoiding plan drift from injected API defaults. The resource is keyed by the required nrn variable and an optional dimensions map, allowing multiple scoped configurations within the same workspace.
+The module constructs a set of nested locals that merge optional variables into structured attribute maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming), then encodes them as JSON and passes them to a single nullplatform_provider_config resource of type 'eks-configuration'. Input variables are conditionally included in each attribute group only when non-empty or non-null, preventing drift from API-injected defaults. The nullplatform_provider_config resource binds the configuration to a specific NRN and optional dimensions, enabling multi-environment or multi-cluster targeting.
 
 ## Features
 
-- Creates a nullplatform_provider_config resource that registers an EKS cluster with the Nullplatform platform
-- Configures ALB traffic routing with support for public and private load balancers, capacity thresholds, and auto-creation of new ALBs when capacity is exhausted
-- Supports Istio gateway-based routing with configurable public, private, and additional gateways across namespaces
-- Pins the traffic manager sidecar container to a fixed version tag to prevent unintended image changes between pod restarts
-- Configures Kubernetes object naming strategy with 'ids', 'qualified', or 'custom' pattern-based naming for deployments and scopes
-- Manages pod resource allocation ratios including memory-to-CPU ratio, memory request-to-limit ratio, and maximum milicores
-- Supports Kubernetes image pull secrets and custom service account names for secure workload identity
+- Creates a nullplatform_provider_config resource that registers EKS cluster identity and default application namespace with the Nullplatform platform
+- Configures ALB traffic routing with support for public and private load balancers, capacity thresholds, autocreation settings, and additional balancer pools to bypass the 100-rule limit
+- Configures Istio gateway routing with public, private, and additional gateways as alternatives to ALB-based traffic management
+- Pins the traffic manager sidecar container to a specific immutable version tag and configurable pod port to prevent silent image drift on pod restarts
+- Supports nginx or Istio as the HTTP metrics source via the traffic_proxy setting, applied on each scope's next deployment
+- Controls Kubernetes object naming strategy across ids, qualified, and custom modes with configurable deployment and scope name patterns
+- Applies dynamic Kubernetes object modifiers and security settings including image pull secrets and a custom service account name
 
 ## Basic Usage
 
@@ -30,7 +30,7 @@ module "eks" {
 }
 ```
 
-### Usage with Latest Tag (blocked)
+### Usage with Traffic Manager Version - Latest Tag
 
 ```hcl
 module "eks" {
@@ -42,7 +42,7 @@ module "eks" {
 }
 ```
 
-### Usage with Main Branch Tag (blocked)
+### Usage with Traffic Manager Version - Main Tag
 
 ```hcl
 module "eks" {
@@ -54,7 +54,7 @@ module "eks" {
 }
 ```
 
-### Usage with Master Branch Tag (blocked)
+### Usage with Traffic Manager Version - Master Tag
 
 ```hcl
 module "eks" {
@@ -128,22 +128,23 @@ resource "example_resource" "this" {
 | <a name="input_service_account_name"></a> [service\_account\_name](#input\_service\_account\_name) | The name of the Kubernetes service account used for deployments | `string` | `""` | no |
 | <a name="input_traffic_manager_port"></a> [traffic\_manager\_port](#input\_traffic\_manager\_port) | Port the traffic manager sidecar binds inside the pod. Defaults to 80 when unset. Set a different port (10080 recommended) when the cluster does not allow pod-to-pod traffic on port 80, which surfaces as a healthy pod that receives no traffic because kubelet probes are node-local and bypass the filtering. Open the port for pod-to-pod traffic before setting this value | `number` | `80` | no |
 | <a name="input_traffic_manager_version"></a> [traffic\_manager\_version](#input\_traffic\_manager\_version) | No default: every install pins this deliberately — see VERSIONS.md. Pinned rather than tracking latest: a moving tag means a pod restart can pull a different build with no apply in between. Tag for the traffic manager sidecar container | `string` | n/a | yes |
+| <a name="input_traffic_proxy"></a> [traffic\_proxy](#input\_traffic\_proxy) | Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC\_PROXY applies | `string` | `null` | no |
 | <a name="input_use_nullplatform_namespace"></a> [use\_nullplatform\_namespace](#input\_use\_nullplatform\_namespace) | When enabled, uses the nullplatform system namespace instead of a custom namespace | `bool` | `false` | no |
 <!-- END_TF_DOCS -->
 
 <!-- BEGIN_AI_METADATA
 {
   "name": "eks",
-  "description": "Configures a Nullplatform EKS provider configuration resource that registers an Amazon EKS cluster with the Nullplatform platform, defining traffic routing, gateway, resource management, security, and naming settings",
-  "architecture": "The module constructs a set of deeply merged local maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming) from input variables, then serializes the merged result as a JSON-encoded attributes string passed to a single nullplatform_provider_config resource of type 'eks-configuration'. Optional fields are conditionally omitted from the merged map using if-guards so the Nullplatform API receives only explicitly set values, avoiding plan drift from injected API defaults. The resource is keyed by the required nrn variable and an optional dimensions map, allowing multiple scoped configurations within the same workspace.",
+  "description": "Configures a Nullplatform EKS provider configuration resource that registers an Amazon EKS cluster with the Nullplatform platform, defining traffic routing, naming, resource management, and security settings for scope deployments",
+  "architecture": "The module constructs a set of nested locals that merge optional variables into structured attribute maps (cluster, balancer, gateway, network, resource_management, security, traffic_manager, naming), then encodes them as JSON and passes them to a single nullplatform_provider_config resource of type 'eks-configuration'. Input variables are conditionally included in each attribute group only when non-empty or non-null, preventing drift from API-injected defaults. The nullplatform_provider_config resource binds the configuration to a specific NRN and optional dimensions, enabling multi-environment or multi-cluster targeting.",
   "features": [
-    "Creates a nullplatform_provider_config resource that registers an EKS cluster with the Nullplatform platform",
-    "Configures ALB traffic routing with support for public and private load balancers, capacity thresholds, and auto-creation of new ALBs when capacity is exhausted",
-    "Supports Istio gateway-based routing with configurable public, private, and additional gateways across namespaces",
-    "Pins the traffic manager sidecar container to a fixed version tag to prevent unintended image changes between pod restarts",
-    "Configures Kubernetes object naming strategy with 'ids', 'qualified', or 'custom' pattern-based naming for deployments and scopes",
-    "Manages pod resource allocation ratios including memory-to-CPU ratio, memory request-to-limit ratio, and maximum milicores",
-    "Supports Kubernetes image pull secrets and custom service account names for secure workload identity"
+    "Creates a nullplatform_provider_config resource that registers EKS cluster identity and default application namespace with the Nullplatform platform",
+    "Configures ALB traffic routing with support for public and private load balancers, capacity thresholds, autocreation settings, and additional balancer pools to bypass the 100-rule limit",
+    "Configures Istio gateway routing with public, private, and additional gateways as alternatives to ALB-based traffic management",
+    "Pins the traffic manager sidecar container to a specific immutable version tag and configurable pod port to prevent silent image drift on pod restarts",
+    "Supports nginx or Istio as the HTTP metrics source via the traffic_proxy setting, applied on each scope's next deployment",
+    "Controls Kubernetes object naming strategy across ids, qualified, and custom modes with configurable deployment and scope name patterns",
+    "Applies dynamic Kubernetes object modifiers and security settings including image pull secrets and a custom service account name"
   ],
   "inputs": [
     {
@@ -214,6 +215,11 @@ resource "example_resource" "this" {
     {
       "name": "traffic_manager_port",
       "description": "Port the traffic manager sidecar binds inside the pod. Defaults to 80 when unset. Set a different port (10080 recommended) when the cluster does not allow pod-to-pod traffic on port 80, which surfaces as a healthy pod that receives no traffic because kubelet probes are node-local and bypass the filtering. Open the port for pod-to-pod traffic before setting this value",
+      "required": false
+    },
+    {
+      "name": "traffic_proxy",
+      "description": "Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC_PROXY applies",
       "required": false
     },
     {
@@ -303,6 +309,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "ec8e67dc1415c032cee6c1d16b840e4c"
+  "hash": "244da533659ca4e22ca0d799b56b841b"
 }
 END_AI_METADATA -->

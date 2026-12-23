@@ -2,21 +2,21 @@
 
 ## Description
 
-Configures a Nullplatform AKS provider by creating a nullplatform_provider_config resource that registers cluster, gateway, traffic manager, naming, and resource management settings for an Azure Kubernetes Service cluster
+Configures a Nullplatform AKS provider by creating a nullplatform_provider_config resource that registers an Azure Kubernetes Service cluster with gateway, traffic manager, naming, security, and resource management settings
 
 ## Architecture
 
-The module constructs a set of nested locals that merge optional inputs into structured attribute maps for cluster identity, gateway routing, resource management, security, and naming configuration. A single nullplatform_provider_config resource of type 'aks-configuration' is created, binding the NRN and optional dimensions to the JSON-encoded attributes map. Inputs such as cluster_name, resource_group, public_gateway_name, and traffic_manager_version flow directly into the attributes payload, while optional inputs like private_gateway_name, additional_public_gateways, and naming_strategy are conditionally included only when non-empty. The resulting provider config registers the AKS cluster with the Nullplatform control plane so it can schedule and route workloads.
+The module constructs a set of locals that merge optional fields (authentication_mode, private_gateway_name, additional gateways, security, resource_management, naming, traffic_manager) into a single attributes map, then encodes it as JSON into a single nullplatform_provider_config resource of type 'aks-configuration'. Input variables flow through conditional merge expressions so that empty or null values are omitted from the encoded payload. The nullplatform_provider_config resource is keyed by the NRN and optional dimensions map, binding the AKS cluster identity, gateway topology, and workload defaults to the Nullplatform control plane.
 
 ## Features
 
 - Creates a nullplatform_provider_config resource that registers an AKS cluster with the Nullplatform control plane
-- Configures public and optional private Application Gateway references with DNS-validated name constraints
-- Supports additional public and private gateway attachments for multi-gateway HTTPRoute fan-out
-- Pins the traffic manager sidecar container to an explicit, immutable version tag
-- Configures Kubernetes object naming strategy with ids, qualified, or custom pattern modes
-- Applies optional resource management tuning including memory-to-CPU ratio, request-to-limit ratio, and millicore limits
-- Supports image pull secrets and a custom Kubernetes service account for deployment workloads
+- Configures public and private Application Gateway references with DNS-validated name constraints for HTTPRoute attachment
+- Supports additional public and private gateway lists so HTTPRoutes can fan out to multiple gateways per scope
+- Configures traffic manager sidecar version and traffic proxy source (nginx or istio) for HTTP metrics collection
+- Applies Kubernetes object naming strategy (ids, qualified, or custom patterns) for deployments and scope-level objects
+- Manages resource allocation tuning via memory-to-CPU ratio, memory request-to-limit ratio, max cores multiplier, and max milicores
+- Supports optional security settings including image pull secrets and a custom Kubernetes service account name
 
 ## Basic Usage
 
@@ -29,6 +29,39 @@ module "aks" {
   public_gateway_name     = "your-public-gateway-name"
   resource_group          = "your-resource-group"
   traffic_manager_version = "your-traffic-manager-version"
+}
+```
+
+### Usage with Public Gateway (regex-validated name required)
+
+```hcl
+module "aks" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.32.0"
+
+  additional_private_gateways = "your-additional-private-gateways"  # Required when public_gateway_name = "<valid DNS subdomain>"
+  additional_public_gateways  = "your-additional-public-gateways"  # Required when public_gateway_name = "<valid DNS subdomain>"
+  cluster_name                = "your-cluster-name"
+  gateway_namespace           = "your-gateway-namespace"  # Required when public_gateway_name = "<valid DNS subdomain>"
+  nrn                         = "your-nrn"
+  private_gateway_name        = "your-private-gateway-name"  # Required when public_gateway_name = "<valid DNS subdomain>"
+  public_gateway_name         = "<valid DNS subdomain>"
+  resource_group              = "your-resource-group"
+  traffic_manager_version     = "your-traffic-manager-version"
+}
+```
+
+### Usage with Traffic Manager Pinned Version
+
+```hcl
+module "aks" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/aks?ref=v9.32.0"
+
+  cluster_name            = "your-cluster-name"
+  nrn                     = "your-nrn"
+  public_gateway_name     = "your-public-gateway-name"
+  resource_group          = "your-resource-group"
+  traffic_manager_version = "<fixed semver tag>"
+  traffic_proxy           = "your-traffic-proxy"  # Required when traffic_manager_version = "<fixed semver tag>"
 }
 ```
 
@@ -86,21 +119,22 @@ resource "example_resource" "this" {
 | <a name="input_resource_group"></a> [resource\_group](#input\_resource\_group) | Name of the resource group containing the AKS cluster | `string` | n/a | yes |
 | <a name="input_service_account_name"></a> [service\_account\_name](#input\_service\_account\_name) | The name of the Kubernetes service account used for deployments | `string` | `""` | no |
 | <a name="input_traffic_manager_version"></a> [traffic\_manager\_version](#input\_traffic\_manager\_version) | No default: every install pins this deliberately — see VERSIONS.md. Tag for the traffic manager sidecar container | `string` | n/a | yes |
+| <a name="input_traffic_proxy"></a> [traffic\_proxy](#input\_traffic\_proxy) | Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC\_PROXY applies | `string` | `null` | no |
 <!-- END_TF_DOCS -->
 
 <!-- BEGIN_AI_METADATA
 {
   "name": "aks",
-  "description": "Configures a Nullplatform AKS provider by creating a nullplatform_provider_config resource that registers cluster, gateway, traffic manager, naming, and resource management settings for an Azure Kubernetes Service cluster",
-  "architecture": "The module constructs a set of nested locals that merge optional inputs into structured attribute maps for cluster identity, gateway routing, resource management, security, and naming configuration. A single nullplatform_provider_config resource of type 'aks-configuration' is created, binding the NRN and optional dimensions to the JSON-encoded attributes map. Inputs such as cluster_name, resource_group, public_gateway_name, and traffic_manager_version flow directly into the attributes payload, while optional inputs like private_gateway_name, additional_public_gateways, and naming_strategy are conditionally included only when non-empty. The resulting provider config registers the AKS cluster with the Nullplatform control plane so it can schedule and route workloads.",
+  "description": "Configures a Nullplatform AKS provider by creating a nullplatform_provider_config resource that registers an Azure Kubernetes Service cluster with gateway, traffic manager, naming, security, and resource management settings",
+  "architecture": "The module constructs a set of locals that merge optional fields (authentication_mode, private_gateway_name, additional gateways, security, resource_management, naming, traffic_manager) into a single attributes map, then encodes it as JSON into a single nullplatform_provider_config resource of type 'aks-configuration'. Input variables flow through conditional merge expressions so that empty or null values are omitted from the encoded payload. The nullplatform_provider_config resource is keyed by the NRN and optional dimensions map, binding the AKS cluster identity, gateway topology, and workload defaults to the Nullplatform control plane.",
   "features": [
     "Creates a nullplatform_provider_config resource that registers an AKS cluster with the Nullplatform control plane",
-    "Configures public and optional private Application Gateway references with DNS-validated name constraints",
-    "Supports additional public and private gateway attachments for multi-gateway HTTPRoute fan-out",
-    "Pins the traffic manager sidecar container to an explicit, immutable version tag",
-    "Configures Kubernetes object naming strategy with ids, qualified, or custom pattern modes",
-    "Applies optional resource management tuning including memory-to-CPU ratio, request-to-limit ratio, and millicore limits",
-    "Supports image pull secrets and a custom Kubernetes service account for deployment workloads"
+    "Configures public and private Application Gateway references with DNS-validated name constraints for HTTPRoute attachment",
+    "Supports additional public and private gateway lists so HTTPRoutes can fan out to multiple gateways per scope",
+    "Configures traffic manager sidecar version and traffic proxy source (nginx or istio) for HTTP metrics collection",
+    "Applies Kubernetes object naming strategy (ids, qualified, or custom patterns) for deployments and scope-level objects",
+    "Manages resource allocation tuning via memory-to-CPU ratio, memory request-to-limit ratio, max cores multiplier, and max milicores",
+    "Supports optional security settings including image pull secrets and a custom Kubernetes service account name"
   ],
   "inputs": [
     {
@@ -146,6 +180,11 @@ resource "example_resource" "this" {
     {
       "name": "additional_private_gateways",
       "description": "Extra gateways the HTTPRoute of private scopes is also attached to, besides the private gateway. namespace defaults to the gateway namespace. Every gateway must exist in the cluster",
+      "required": false
+    },
+    {
+      "name": "traffic_proxy",
+      "description": "Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC_PROXY applies",
       "required": false
     },
     {
@@ -215,6 +254,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "89ac1fd90dc1c9b3e28700220c7586f2"
+  "hash": "163c2492e62ef3fa86e0ae60fb1842d8"
 }
 END_AI_METADATA -->
