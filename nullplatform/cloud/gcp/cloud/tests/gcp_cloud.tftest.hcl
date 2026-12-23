@@ -71,3 +71,15 @@ run "with_dimensions" {
     error_message = "Dimensions should contain Environment=staging"
   }
 }
+
+run "unset_dns_zones_are_omitted" {
+  command = plan
+
+  assert {
+    condition = (
+      !contains(keys(jsondecode(nullplatform_provider_config.gcp.attributes).networking), "public_dns_zone_name") &&
+      !contains(keys(jsondecode(nullplatform_provider_config.gcp.attributes).networking), "private_dns_zone_name")
+    )
+    error_message = "Unset DNS zone names should be omitted: the API rejects empty ones"
+  }
+}
