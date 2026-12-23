@@ -147,11 +147,24 @@ module "agent" {
 ## Using Outputs
 
 ```hcl
-# Reference outputs in other resources
-resource "example_resource" "this" {
-  example_attribute = module.agent.id
+# Point legacy (worker_orchestrator = false) channel cmdlines at where this agent clones repos
+module "scope_definition_agent_association" {
+  # ...
+  repo_path = "${module.agent.np_basepath}/nullplatform/scopes"
+}
+
+module "scope_definition" {
+  # ...
+  repo_path = "${module.agent.np_basepath}/nullplatform/scopes"
+}
+
+module "service_definition_agent_association" {
+  # ...
+  base_clone_path = module.agent.np_basepath
 }
 ```
+
+`release_name`, `namespace`, `service_account_name` and `tags` identify the agent; `executes_scopes` and `rbac_scope` give the role and access level its RBAC gets.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -576,7 +589,15 @@ resource "example_resource" "this" {
       "required": false
     }
   ],
-  "outputs": [],
-  "hash": "550d6f8a04e32869355b0ad36e615f46"
+  "outputs": [
+    "np_basepath",
+    "release_name",
+    "namespace",
+    "service_account_name",
+    "tags",
+    "executes_scopes",
+    "rbac_scope"
+  ],
+  "hash": "32cbd31edfe8ec9c152c671209ed0661"
 }
 END_AI_METADATA -->

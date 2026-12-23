@@ -28,6 +28,14 @@ module "service_definition_agent_association" {
 }
 ```
 
+### Matching the agent image
+
+With `worker_orchestrator = false` the channel cmdline points at the agent's clone. Its home differs by image (`/root/.np`, or `/home/agent/.np` for `-nonroot` tags), so wire it from the agent module:
+
+```hcl
+  base_clone_path = module.agent.np_basepath
+```
+
 ## Using Outputs
 
 ```hcl
@@ -171,6 +179,6 @@ resource "example_resource" "this" {
   "outputs": [
     "id"
   ],
-  "hash": "b2f701872e8cb3f574bf3ac3cd623559"
+  "hash": "34b2c6c7194a5f4327da645b248b730b"
 }
 END_AI_METADATA -->
