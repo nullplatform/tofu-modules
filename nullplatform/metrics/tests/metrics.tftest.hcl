@@ -53,3 +53,12 @@ run "custom_namespace" {
     error_message = "Should use custom namespace in default URL"
   }
 }
+
+run "sends_the_specification_default_metrics_provider" {
+  command = plan
+
+  assert {
+    condition     = jsondecode(nullplatform_provider_config.prometheus.attributes).metrics_provider == "prometheusmetrics"
+    error_message = "metrics_provider should be sent with the specification default, which the API stores anyway"
+  }
+}
