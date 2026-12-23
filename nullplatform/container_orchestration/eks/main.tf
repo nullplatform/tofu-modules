@@ -62,6 +62,7 @@ locals {
   traffic_manager = merge(
     var.traffic_manager_version != "" ? { version = var.traffic_manager_version } : {},
     var.traffic_manager_port != null ? { port = var.traffic_manager_port } : {},
+    var.traffic_proxy != null ? { traffic_proxy = var.traffic_proxy } : {},
   )
 
   naming = { for k, v in {

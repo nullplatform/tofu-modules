@@ -688,3 +688,40 @@ run "service_to_service_disabled_is_sent" {
     error_message = "an explicit false should be sent, to turn the feature off over an inherited provider"
   }
 }
+
+run "traffic_proxy_absent_by_default" {
+  command = plan
+
+  assert {
+    condition     = !can(jsondecode(nullplatform_provider_config.aks_config.attributes).traffic_manager.traffic_proxy)
+    error_message = "traffic_proxy must be omitted when unset, so the agent's TRAFFIC_PROXY keeps applying"
+  }
+}
+
+run "with_traffic_proxy" {
+  command = plan
+
+  variables {
+    traffic_proxy = "istio"
+  }
+
+  assert {
+    condition     = jsondecode(nullplatform_provider_config.aks_config.attributes).traffic_manager.traffic_proxy == "istio"
+    error_message = "Attributes should contain the traffic proxy"
+  }
+
+  assert {
+    condition     = jsondecode(nullplatform_provider_config.aks_config.attributes).traffic_manager.version == "1.8.0"
+    error_message = "Setting the proxy must not drop the traffic manager version"
+  }
+}
+
+run "rejects_unknown_traffic_proxy" {
+  command = plan
+
+  variables {
+    traffic_proxy = "envoy"
+  }
+
+  expect_failures = [var.traffic_proxy]
+}
