@@ -139,6 +139,17 @@ variable "traffic_manager_version" {
   }
 }
 
+variable "traffic_proxy" {
+  description = "Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC_PROXY applies"
+  type        = string
+  default     = null
+  nullable    = true
+  validation {
+    condition     = var.traffic_proxy == null || contains(["nginx", "istio"], coalesce(var.traffic_proxy, "nginx"))
+    error_message = "traffic_proxy must be one of: nginx, istio."
+  }
+}
+
 variable "object_modifiers" {
   description = "List of modifications to dynamically modify k8s objects"
   type = list(object({
