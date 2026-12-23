@@ -24,6 +24,10 @@ serviceAccount:
   additionalNamespaces:
     ${indent(4, yamlencode(rbac_additional_ns))}
 %{ endif ~}
+%{ if length(rbac_gateway_ns) > 0 ~}
+  gatewayNamespaces:
+    ${indent(4, yamlencode(rbac_gateway_ns))}
+%{ endif ~}
   role:
     executesScopes: ${executes_scopes}
 %{ if length(rbac_rules) > 0 ~}
