@@ -1,4 +1,8 @@
 locals {
+  service_to_service = var.service_to_service_enabled != null ? {
+    service_to_service = { enabled = var.service_to_service_enabled }
+  } : {}
+
   naming = { for k, v in {
     strategy           = var.naming_strategy
     deployment_pattern = var.naming_deployment_pattern
@@ -17,11 +21,11 @@ resource "nullplatform_provider_config" "oke_config" {
       namespace = var.namespace_application_default
       location  = var.region
     },
-    gateway = {
+    gateway = merge({
       namespace    = var.gateway_namespace
       public_name  = var.public_gateway_name
       private_name = var.private_gateway_name
-    }
+    }, local.service_to_service)
     },
     length(local.naming) > 0 ? { naming = local.naming } : {},
   ))

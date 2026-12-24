@@ -43,6 +43,12 @@ variable "private_gateway_name" {
   default     = "private-gateway"
 }
 
+variable "service_to_service_enabled" {
+  description = "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default"
+  type        = bool
+  default     = null
+}
+
 variable "naming_strategy" {
   description = "How Kubernetes object names are built: 'ids' (e.g. d-123456-789012), 'qualified' (application and scope slugs) or 'custom' (the naming patterns). Existing objects are never renamed. Defaults to 'qualified'"
   type        = string

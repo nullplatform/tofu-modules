@@ -29,6 +29,10 @@ locals {
     } : {},
   )
 
+  service_to_service = var.service_to_service_enabled != null ? {
+    service_to_service = { enabled = var.service_to_service_enabled }
+  } : {}
+
   gateway = merge(
     { for k, v in {
       namespace    = var.gateway_namespace
@@ -36,6 +40,7 @@ locals {
       private_name = var.private_gateway_name
     } : k => v if v != "" },
     local.additional_gateways,
+    local.service_to_service,
   )
 
   network = { for k, v in {

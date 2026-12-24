@@ -144,6 +144,16 @@ variable "gateway_private_aws_dns_name" {
   default     = ""
 }
 
+variable "gateway_in_cluster_ports" {
+  type        = list(number)
+  description = "Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support."
+  default     = [8080]
+  validation {
+    condition     = length(var.gateway_in_cluster_ports) > 0 && length(distinct(var.gateway_in_cluster_ports)) == length(var.gateway_in_cluster_ports) && alltrue([for p in var.gateway_in_cluster_ports : p == floor(p) && p >= 1 && p <= 65535 && !contains([443, 15000, 15001, 15004, 15006, 15008, 15009, 15020, 15021, 15090], p)])
+    error_message = "Ports must be a non-empty list of unique integers in 1-65535, excluding 443 and Istio's reserved 15000, 15001, 15004, 15006, 15008, 15009, 15020, 15021, 15090."
+  }
+}
+
 variable "gateway_additional" {
   description = <<-EOT
     Extra gateways the base chart creates in the gateway namespace besides the internal (gateway-private) and public

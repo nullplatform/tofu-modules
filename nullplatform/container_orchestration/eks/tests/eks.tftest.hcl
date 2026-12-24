@@ -663,6 +663,93 @@ run "main_gateway_rejects_dotted_namespace" {
   expect_failures = [var.gateway_namespace]
 }
 
+run "service_to_service_absent_by_default" {
+  command = plan
+
+  assert {
+    condition = nullplatform_provider_config.eks_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-eks-cluster"
+        namespace = "nullplatform"
+      }
+      naming = {
+        deployment_pattern = "{.application.slug}-{.scope.slug}-{.deployment.id}"
+        scope_pattern      = "{.application.slug}-{.scope.slug}-{.scope.id}"
+        strategy           = "qualified"
+      }
+      traffic_manager = {
+        port    = 80
+        version = "1.8.0"
+      }
+    })
+    error_message = "gateway.service_to_service should not be sent when service_to_service_enabled is not set"
+  }
+}
+
+run "service_to_service_enabled_is_sent" {
+  command = plan
+
+  variables {
+    service_to_service_enabled = true
+  }
+
+  assert {
+    condition = nullplatform_provider_config.eks_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-eks-cluster"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        service_to_service = {
+          enabled = true
+        }
+      }
+      naming = {
+        deployment_pattern = "{.application.slug}-{.scope.slug}-{.deployment.id}"
+        scope_pattern      = "{.application.slug}-{.scope.slug}-{.scope.id}"
+        strategy           = "qualified"
+      }
+      traffic_manager = {
+        port    = 80
+        version = "1.8.0"
+      }
+    })
+    error_message = "gateway.service_to_service should carry only enabled"
+  }
+}
+
+run "service_to_service_disabled_is_sent" {
+  command = plan
+
+  variables {
+    service_to_service_enabled = false
+  }
+
+  assert {
+    condition = nullplatform_provider_config.eks_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-eks-cluster"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        service_to_service = {
+          enabled = false
+        }
+      }
+      naming = {
+        deployment_pattern = "{.application.slug}-{.scope.slug}-{.deployment.id}"
+        scope_pattern      = "{.application.slug}-{.scope.slug}-{.scope.id}"
+        strategy           = "qualified"
+      }
+      traffic_manager = {
+        port    = 80
+        version = "1.8.0"
+      }
+    })
+    error_message = "an explicit false should be sent, to turn the feature off over an inherited provider"
+  }
+}
+
 run "with_alb_autocreate" {
   command = plan
 

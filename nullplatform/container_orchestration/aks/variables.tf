@@ -92,6 +92,12 @@ variable "additional_private_gateways" {
   }
 }
 
+variable "service_to_service_enabled" {
+  description = "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default"
+  type        = bool
+  default     = null
+}
+
 variable "memory_cpu_ratio" {
   description = "Amount of MiB of ram per CPU. Default value is 2048, it means 1 core for every 2 GiB of RAM"
   type        = string

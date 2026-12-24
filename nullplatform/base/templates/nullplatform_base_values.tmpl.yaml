@@ -75,6 +75,8 @@ gateway:
       minReplicas: 2
       maxReplicas: 10
     loadBalancerType: "${gateway_public_load_balancer_type}"
+  inCluster:
+    ports: ${gateway_in_cluster_ports}
   additional: ${gateway_additional}
 # Logging configurations
 logging:

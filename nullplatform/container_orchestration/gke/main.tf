@@ -8,6 +8,10 @@ locals {
     } : {},
   )
 
+  service_to_service = var.service_to_service_enabled != null ? {
+    service_to_service = { enabled = var.service_to_service_enabled }
+  } : {}
+
   gateway = merge(
     {
       public_name = var.public_gateway_name
@@ -15,6 +19,7 @@ locals {
     var.gateway_namespace != "" ? { namespace = var.gateway_namespace } : {},
     var.private_gateway_name != "" ? { private_name = var.private_gateway_name } : {},
     local.additional_gateways,
+    local.service_to_service,
   )
 
   resource_management = { for k, v in {

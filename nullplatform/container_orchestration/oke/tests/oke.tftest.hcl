@@ -179,3 +179,86 @@ run "naming_rejects_too_long_scope_pattern" {
 
   expect_failures = [var.naming_scope_pattern]
 }
+
+run "service_to_service_absent_by_default" {
+  command = plan
+
+  assert {
+    condition = nullplatform_provider_config.oke_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-oke-cluster"
+        location  = "us-ashburn-1"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        namespace    = "gateways"
+        private_name = "private-gateway"
+        public_name  = "public-gateway"
+      }
+      naming = {
+        strategy = "qualified"
+      }
+    })
+    error_message = "gateway.service_to_service should not be sent when service_to_service_enabled is not set"
+  }
+}
+
+run "service_to_service_enabled_is_sent" {
+  command = plan
+
+  variables {
+    service_to_service_enabled = true
+  }
+
+  assert {
+    condition = nullplatform_provider_config.oke_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-oke-cluster"
+        location  = "us-ashburn-1"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        namespace    = "gateways"
+        private_name = "private-gateway"
+        public_name  = "public-gateway"
+        service_to_service = {
+          enabled = true
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+    })
+    error_message = "gateway.service_to_service should carry only enabled"
+  }
+}
+
+run "service_to_service_disabled_is_sent" {
+  command = plan
+
+  variables {
+    service_to_service_enabled = false
+  }
+
+  assert {
+    condition = nullplatform_provider_config.oke_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-oke-cluster"
+        location  = "us-ashburn-1"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        namespace    = "gateways"
+        private_name = "private-gateway"
+        public_name  = "public-gateway"
+        service_to_service = {
+          enabled = false
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+    })
+    error_message = "an explicit false should be sent, to turn the feature off over an inherited provider"
+  }
+}

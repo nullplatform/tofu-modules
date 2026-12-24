@@ -517,6 +517,95 @@ run "main_gateway_rejects_dotted_namespace" {
   expect_failures = [var.gateway_namespace]
 }
 
+run "service_to_service_absent_by_default" {
+  command = plan
+
+  assert {
+    condition = nullplatform_provider_config.gke_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-gke-cluster"
+        location  = "us-central1-a"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        namespace   = "istio-ingress-system"
+        public_name = "public-gateway"
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
+    error_message = "gateway.service_to_service should not be sent when service_to_service_enabled is not set"
+  }
+}
+
+run "service_to_service_enabled_is_sent" {
+  command = plan
+
+  variables {
+    service_to_service_enabled = true
+  }
+
+  assert {
+    condition = nullplatform_provider_config.gke_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-gke-cluster"
+        location  = "us-central1-a"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        namespace   = "istio-ingress-system"
+        public_name = "public-gateway"
+        service_to_service = {
+          enabled = true
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
+    error_message = "gateway.service_to_service should carry only enabled"
+  }
+}
+
+run "service_to_service_disabled_is_sent" {
+  command = plan
+
+  variables {
+    service_to_service_enabled = false
+  }
+
+  assert {
+    condition = nullplatform_provider_config.gke_config.attributes == jsonencode({
+      cluster = {
+        id        = "my-gke-cluster"
+        location  = "us-central1-a"
+        namespace = "nullplatform"
+      }
+      gateway = {
+        namespace   = "istio-ingress-system"
+        public_name = "public-gateway"
+        service_to_service = {
+          enabled = false
+        }
+      }
+      naming = {
+        strategy = "qualified"
+      }
+      traffic_manager = {
+        version = "1.8.0"
+      }
+    })
+    error_message = "an explicit false should be sent, to turn the feature off over an inherited provider"
+  }
+}
+
 run "traffic_proxy_absent_by_default" {
   command = plan
 
