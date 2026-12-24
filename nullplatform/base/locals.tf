@@ -66,6 +66,7 @@ locals {
       gateway_internal_aws_name                   = var.gateway_internal_aws_name
       gateway_public_aws_dns_name                 = var.gateway_public_aws_dns_name
       gateway_private_aws_dns_name                = var.gateway_private_aws_dns_name
+      gateway_in_cluster_ports                    = jsonencode(var.gateway_in_cluster_ports)
       # JSON is valid YAML flow syntax, so the list renders inline under gateway.additional
       gateway_additional = jsonencode(local.gateway_additional)
 

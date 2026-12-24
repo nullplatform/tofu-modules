@@ -102,6 +102,26 @@ module "base" {
 }
 ```
 
+### Usage with In-Cluster Gateway (service-to-service)
+
+```hcl
+module "base" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.32.0"
+
+  k8s_provider                   = "your-k8s-provider"
+  logging_controller_image_tag   = "your-logging-controller-image-tag"
+  nullplatform_base_helm_version = "your-nullplatform-base-helm-version"
+
+  gateway_in_cluster_ports = [8080, 9090]
+}
+```
+
+Prerequisites:
+
+- Istio >= 1.22.
+- Gateway API CRDs >= v1.2. The default `gateway_api_crd_ref` (v1.5.1) needs Kubernetes >= 1.31.
+- Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
+
 ## Using Outputs
 
 ```hcl
@@ -164,6 +184,7 @@ resource "example_resource" "this" {
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
+| <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-&lt;port&gt;, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
 | <a name="input_gateway_internal_aws_name"></a> [gateway\_internal\_aws\_name](#input\_gateway\_internal\_aws\_name) | Name of private gateway in AWS. | `string` | `"k8s-nullplatform-internal"` | no |
 | <a name="input_gateway_internal_enabled"></a> [gateway\_internal\_enabled](#input\_gateway\_internal\_enabled) | Enable the internal (private) gateway. | `bool` | `true` | no |
 | <a name="input_gateway_private_aws_dns_name"></a> [gateway\_private\_aws\_dns\_name](#input\_gateway\_private\_aws\_dns\_name) | n/a | `string` | `""` | no |
@@ -358,6 +379,11 @@ resource "example_resource" "this" {
     {
       "name": "gateway_private_aws_dns_name",
       "description": "",
+      "required": false
+    },
+    {
+      "name": "gateway_in_cluster_ports",
+      "description": "Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support.",
       "required": false
     },
     {
@@ -675,6 +701,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "a771de1b1aba9aeb7d71d557db37158a"
+  "hash": "0ffcfbf3a56f540d34ef339e9ba5cd25"
 }
 END_AI_METADATA -->

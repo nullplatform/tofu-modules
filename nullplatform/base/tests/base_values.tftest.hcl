@@ -455,6 +455,72 @@ run "deprecated_control_plane_agent_inputs_are_still_accepted" {
 }
 
 ############################################
+# In-cluster gateway (service-to-service)
+############################################
+
+run "in_cluster_gateway_defaults" {
+  command = plan
+
+  assert {
+    condition     = output.rendered_values == file("tests/fixtures/in_cluster_gateway_default_values.yaml")
+    error_message = "gateway.inCluster.ports should default to [8080]"
+  }
+}
+
+run "in_cluster_gateway_ports" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [80, 8080]
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster == { ports = [80, 8080] }
+    error_message = "gateway.inCluster should carry the ports"
+  }
+}
+
+run "in_cluster_gateway_rejects_reserved_port" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [80, 15021]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+run "in_cluster_gateway_rejects_443" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [443]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+run "in_cluster_gateway_rejects_out_of_range_port" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [70000]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+run "in_cluster_gateway_rejects_duplicate_ports" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [80, 80]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+############################################
 # Namespaces
 ############################################
 
