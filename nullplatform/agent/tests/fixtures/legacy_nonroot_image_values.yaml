@@ -1,3 +1,4 @@
+namespace: "nullplatform-tools"
 args:
   - "--tags=$(TAGS)"
   - "--apikey=$(NP_API_KEY)"
