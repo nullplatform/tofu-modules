@@ -143,3 +143,12 @@ run "single_role_with_scope_unknown_at_plan" {
     error_message = "the module must plan when scope is only known after apply"
   }
 }
+
+run "exposes_federated_credential_id" {
+  command = apply
+
+  assert {
+    condition     = output.federated_credential_id == azurerm_federated_identity_credential.this.id
+    error_message = "federated_credential_id must expose the federated credential created for the service account"
+  }
+}
