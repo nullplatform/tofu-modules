@@ -199,3 +199,43 @@ run "worker_service_account_scope_rejects_unknown_values" {
 
   expect_failures = [var.worker_service_accounts]
 }
+
+run "outputs_report_the_role_and_access_level_the_chart_gets" {
+  command = plan
+
+  variables {
+    worker_orchestrated_packages = []
+  }
+
+  assert {
+    condition     = output.executes_scopes == false && output.rbac_scope == "namespace"
+    error_message = "an agent that only orchestrates workers gets namespace RBAC"
+  }
+
+  assert {
+    condition     = output.service_account_name == "nullplatform-agent" && output.namespace == "nullplatform-tools" && output.tags == "dimension:prod"
+    error_message = "identity outputs must mirror the release"
+  }
+}
+
+run "outputs_report_cluster_access_when_the_agent_runs_scopes" {
+  command = plan
+
+  assert {
+    condition     = output.executes_scopes == true && output.rbac_scope == "cluster"
+    error_message = "an agent that runs scopes gets cluster RBAC unless rbac_scope says otherwise"
+  }
+}
+
+run "outputs_report_an_explicit_rbac_scope" {
+  command = plan
+
+  variables {
+    rbac_scope = "namespace"
+  }
+
+  assert {
+    condition     = output.rbac_scope == "namespace"
+    error_message = "an explicit rbac_scope wins"
+  }
+}
