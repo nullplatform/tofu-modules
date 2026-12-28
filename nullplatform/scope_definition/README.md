@@ -28,6 +28,14 @@ module "scope_definition" {
 }
 ```
 
+### Matching the agent image
+
+`repo_path` reaches the templates as `REPO_PATH` (e.g. a legacy channel cmdline). The agent's clone lives under `/root/.np`, or `/home/agent/.np` for `-nonroot` tags, so wire it from the agent module:
+
+```hcl
+  repo_path = "${module.agent.np_basepath}/nullplatform/scopes"
+```
+
 ## Using Outputs
 
 ```hcl
@@ -274,6 +282,6 @@ resource "example_resource" "this" {
     "package_default_version",
     "package_artifacts"
   ],
-  "hash": "822ff9f91deabc340f80c58a08c1e5dc"
+  "hash": "a2a77453945f2d6fdf55c0ea94e83f21"
 }
 END_AI_METADATA -->
