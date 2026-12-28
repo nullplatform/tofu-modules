@@ -75,8 +75,12 @@ gateway:
       minReplicas: 2
       maxReplicas: 10
     loadBalancerType: "external"
+  routeAttachment:
+    enforcement: "Warn"
+    allowedUsers: ["system:serviceaccount:nullplatform-tools:nullplatform-agent"]
   inCluster:
     ports: [8080]
+    routeOwnership: true
   additional: []
 # Logging configurations
 logging:

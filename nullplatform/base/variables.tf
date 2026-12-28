@@ -154,6 +154,53 @@ variable "gateway_in_cluster_ports" {
   }
 }
 
+variable "gateway_in_cluster_route_ownership" {
+  type        = bool
+  description = "Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform_base_helm_version >= 2.47.0 to set it to false."
+  default     = true
+  nullable    = false
+  validation {
+    condition = var.gateway_in_cluster_route_ownership || var.nullplatform_base_helm_repository == null || (
+      can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
+      try(
+        tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
+        (tonumber(split(".", var.nullplatform_base_helm_version)[0]) == 2 && tonumber(split(".", var.nullplatform_base_helm_version)[1]) >= 47),
+        false
+      )
+    )
+    error_message = "gateway_in_cluster_route_ownership = false needs nullplatform_base_helm_version 2.47.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
+  }
+}
+
+variable "gateway_route_attachment_enforcement" {
+  type        = string
+  description = "What happens when a user other than the agent (or gateway_route_attachment_allowed_users) attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn."
+  default     = "Warn"
+  nullable    = false
+  validation {
+    condition     = contains(["Warn", "Deny", "Disabled"], var.gateway_route_attachment_enforcement)
+    error_message = "gateway_route_attachment_enforcement must be Warn, Deny or Disabled."
+  }
+  validation {
+    condition = (var.gateway_route_attachment_enforcement == "Warn" && length(var.gateway_route_attachment_allowed_users) == 0) || var.nullplatform_base_helm_repository == null || (
+      can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
+      try(
+        tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
+        (tonumber(split(".", var.nullplatform_base_helm_version)[0]) == 2 && tonumber(split(".", var.nullplatform_base_helm_version)[1]) >= 47),
+        false
+      )
+    )
+    error_message = "gateway_route_attachment_enforcement and gateway_route_attachment_allowed_users need nullplatform_base_helm_version 2.47.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
+  }
+}
+
+variable "gateway_route_attachment_allowed_users" {
+  type        = list(string)
+  description = "Users allowed to attach routes to the platform gateways besides the agent's ServiceAccount, e.g. system:serviceaccount:<ns>:<sa> of workers that create routes (scopes, exposers)."
+  default     = []
+  nullable    = false
+}
+
 variable "gateway_additional" {
   description = <<-EOT
     Extra gateways the base chart creates in the gateway namespace besides the internal (gateway-private) and public

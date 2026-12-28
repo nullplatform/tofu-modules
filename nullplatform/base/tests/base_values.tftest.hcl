@@ -475,7 +475,7 @@ run "in_cluster_gateway_ports" {
   }
 
   assert {
-    condition     = yamldecode(output.rendered_values).gateway.inCluster == { ports = [80, 8080] }
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.ports == [80, 8080]
     error_message = "gateway.inCluster should carry the ports"
   }
 }
@@ -708,4 +708,72 @@ run "chart_source_local_path_skips_version_check" {
     condition     = length(yamldecode(output.rendered_values).gateway.additional) == 1
     error_message = "a local chart should accept gateway_additional whatever nullplatform_base_helm_version says"
   }
+}
+
+############################################
+# Route ownership and attachment
+############################################
+
+run "route_policies_default" {
+  command = plan
+
+  assert {
+    condition = yamldecode(output.rendered_values).gateway.routeAttachment == {
+      enforcement  = "Warn"
+      allowedUsers = ["system:serviceaccount:nullplatform-tools:nullplatform-agent"]
+    } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == true
+    error_message = "routeAttachment should default to Warn with only the agent, and routeOwnership to true"
+  }
+}
+
+run "route_attachment_deny_with_extra_users" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version         = "2.47.0"
+    gateway_route_attachment_enforcement   = "Deny"
+    gateway_route_attachment_allowed_users = ["system:serviceaccount:nullplatform:scope-worker"]
+    gateway_in_cluster_route_ownership     = false
+  }
+
+  assert {
+    condition = yamldecode(output.rendered_values).gateway.routeAttachment == {
+      enforcement  = "Deny"
+      allowedUsers = ["system:serviceaccount:nullplatform-tools:nullplatform-agent", "system:serviceaccount:nullplatform:scope-worker"]
+    } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == false
+    error_message = "Deny should keep the agent first and add the extra users; routeOwnership should render false"
+  }
+}
+
+run "route_attachment_rejects_unknown_enforcement" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version       = "2.47.0"
+    gateway_route_attachment_enforcement = "Audit"
+  }
+
+  expect_failures = [var.gateway_route_attachment_enforcement]
+}
+
+run "route_attachment_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version       = "2.46.0"
+    gateway_route_attachment_enforcement = "Deny"
+  }
+
+  expect_failures = [var.gateway_route_attachment_enforcement]
+}
+
+run "route_ownership_off_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version     = "2.46.0"
+    gateway_in_cluster_route_ownership = false
+  }
+
+  expect_failures = [var.gateway_in_cluster_route_ownership]
 }
