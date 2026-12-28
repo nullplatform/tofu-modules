@@ -31,6 +31,7 @@ locals {
           remote                            = "%DOWNSTREAM_REMOTE_ADDRESS%"
           requested_server_name             = "%REQUESTED_SERVER_NAME%"
           route_name                        = "%ROUTE_NAME%"
+          traffic                           = "%REQ(X-NULLPLATFORM-TRAFFIC)%"
         }
       }
     }
