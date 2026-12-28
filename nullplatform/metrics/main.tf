@@ -1,9 +1,12 @@
 resource "nullplatform_provider_config" "prometheus" {
   nrn  = var.nrn
   type = "prometheus"
+  # metrics_provider is a constant of the prometheus specification
+  # ("prometheusmetrics"), which the API stores whether or not it is sent.
   attributes = jsonencode({
-    "server" : {
-      "url" = local.prometheus_server_url
+    metrics_provider = "prometheusmetrics"
+    server = {
+      url = local.prometheus_server_url
     }
   })
   dimensions = var.dimensions
