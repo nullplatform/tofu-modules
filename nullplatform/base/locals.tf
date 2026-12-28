@@ -68,6 +68,7 @@ locals {
       gateway_private_aws_dns_name                = var.gateway_private_aws_dns_name
       gateway_in_cluster_ports                    = jsonencode(var.gateway_in_cluster_ports)
       gateway_in_cluster_route_ownership          = var.gateway_in_cluster_route_ownership ? "true" : "false"
+      gateway_in_cluster_mtls                     = var.gateway_in_cluster_mtls ? "true" : "false"
       gateway_route_attachment_enforcement        = var.gateway_route_attachment_enforcement
       # Setting the list replaces the chart's default, so the agent always goes first
       gateway_route_attachment_allowed_users = jsonencode(distinct(concat(["system:serviceaccount:${var.namespace}:nullplatform-agent"], var.gateway_route_attachment_allowed_users)))

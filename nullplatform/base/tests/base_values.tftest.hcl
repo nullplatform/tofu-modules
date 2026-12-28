@@ -520,6 +520,61 @@ run "in_cluster_gateway_rejects_duplicate_ports" {
   expect_failures = [var.gateway_in_cluster_ports]
 }
 
+run "in_cluster_mtls_enabled" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.48.0"
+    gateway_in_cluster_mtls        = true
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.mtls == true
+    error_message = "gateway.inCluster.mtls should render true"
+  }
+}
+
+run "in_cluster_mtls_accepts_later_major" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "3.0.0"
+    gateway_in_cluster_mtls        = true
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.mtls == true
+    error_message = "a 3.x chart should accept gateway_in_cluster_mtls"
+  }
+}
+
+run "in_cluster_mtls_accepts_local_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_repository = null
+    nullplatform_base_helm_chart      = "../helm-charts/charts/base"
+    nullplatform_base_helm_version    = "2.47.0"
+    gateway_in_cluster_mtls           = true
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.mtls == true
+    error_message = "a local chart should accept gateway_in_cluster_mtls whatever the version"
+  }
+}
+
+run "in_cluster_mtls_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.47.0"
+    gateway_in_cluster_mtls        = true
+  }
+
+  expect_failures = [var.gateway_in_cluster_mtls]
+}
+
 ############################################
 # Namespaces
 ############################################
