@@ -1,8 +1,8 @@
 mock_provider "helm" {}
 
 variables {
-  istio_base_version = "1.30.7"
-  istiod_version     = "1.30.7"
+  istio_base_version = "1.31.6"
+  istiod_version     = "1.31.6"
 }
 
 # Validates Istio plans with default config

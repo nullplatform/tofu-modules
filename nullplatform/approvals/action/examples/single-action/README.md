@@ -20,7 +20,7 @@ The example composes two modules: the checklist module creates a nullplatform ch
 
 ```hcl
 module "single-action" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/examples/single-action?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/approvals/action/examples/single-action?ref=v9.34.0"
 }
 ```
 

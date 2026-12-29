@@ -14,32 +14,32 @@ a specific release, so an upgrade is something someone decides.
 
 ## What to pin
 
-Verified 2026-11-11.
+Verified 2026-12-29.
 
 | Component | Current | Variable | Module |
 | --- | --- | --- | --- |
-| `nullplatform-base` chart | `2.44.8` | `nullplatform_base_helm_version` | `nullplatform/base` |
-| `nullplatform-agent` chart | `3.6.0` | `nullplatform_agent_helm_version` | `nullplatform/agent` |
-| `cert-manager` chart | `v1.21.3` | `cert_manager_version` | `infrastructure/commons/cert_manager` |
-| `prometheus` chart | `29.47.1` | `prometheus_version` | `infrastructure/commons/prometheus` |
-| `istio-base` chart | `1.30.8` | `istio_base_version` | `infrastructure/commons/istio` |
-| `istiod` chart | `1.30.8` | `istiod_version` | `infrastructure/commons/istio` |
-| `gateway-api` CRDs | `v1.5.1` | `gateway_api_crd_ref` | `nullplatform/base` |
-| `k8s-logs-controller` | `v1.7.1` | `logging_controller_image_tag` | `nullplatform/base` |
-| `controlplane-agent` | `0.15.1` | `image_tag` | `nullplatform/agent` |
-| `k8s-traffic-manager` | `v1.9.0` | `agent_traffic_manager_tag` | `nullplatform/agent` |
-| traffic manager (provider config) | `v1.9.0` | `traffic_manager_version` | `container_orchestration/eks` |
-| `scopes` repository | `v1.20.0` | `agent_repo` (as `"https://github.com/nullplatform/scopes.git#v1.20.0"`; only without packages) | `nullplatform/agent` |
-| `scopes-lambda` repository | `v0.13.1` | `agent_repo` (as `"https://github.com/nullplatform/scopes-lambda.git#v0.13.1"`; only without packages) | `nullplatform/agent` |
-| `scopes-static-files` repository | `v4.1.4` | `agent_repo` (as `"https://github.com/nullplatform/scopes-static-files.git#v4.1.4"`; only without packages) | `nullplatform/agent` |
-| `external-dns` chart | `1.23.0` | `external_dns_version` | `infrastructure/commons/external_dns` |
-| `aws-load-balancer-controller` chart | `3.6.2` | `aws_load_balancer_controller_version` | `infrastructure/aws/aws_load_balancer_controller` |
+| `nullplatform-base` chart | `2.47.0` | `nullplatform_base_helm_version` | `nullplatform/base` |
+| `nullplatform-agent` chart | `5.1.0` | `nullplatform_agent_helm_version` | `nullplatform/agent` |
+| `cert-manager` chart | `v1.22.0` | `cert_manager_version` | `infrastructure/commons/cert_manager` |
+| `prometheus` chart | `31.3.4` | `prometheus_version` | `infrastructure/commons/prometheus` |
+| `istio-base` chart | `1.31.6` | `istio_base_version` | `infrastructure/commons/istio` |
+| `istiod` chart | `1.31.6` | `istiod_version` | `infrastructure/commons/istio` |
+| `gateway-api` CRDs | `v1.6.0` | `gateway_api_crd_ref` | `nullplatform/base` |
+| `k8s-logs-controller` | `v1.9.0` | `logging_controller_image_tag` | `nullplatform/base` |
+| `controlplane-agent` | `0.15.10` | `image_tag` | `nullplatform/agent` |
+| `k8s-traffic-manager` | `v1.10.0` | `agent_traffic_manager_tag` | `nullplatform/agent` |
+| traffic manager (provider config) | `v1.10.0` | `traffic_manager_version` | `container_orchestration/eks` |
+| `scopes` repository | `v1.25.1` | `agent_repo` (as `"https://github.com/nullplatform/scopes.git#v1.25.1"`; only without packages) | `nullplatform/agent` |
+| `scopes-lambda` repository | `v0.14.2` | `agent_repo` (as `"https://github.com/nullplatform/scopes-lambda.git#v0.14.2"`; only without packages) | `nullplatform/agent` |
+| `scopes-static-files` repository | `v4.4.2` | `agent_repo` (as `"https://github.com/nullplatform/scopes-static-files.git#v4.4.2"`; only without packages) | `nullplatform/agent` |
+| `external-dns` chart | `1.24.0` | `external_dns_version` | `infrastructure/commons/external_dns` |
+| `aws-load-balancer-controller` chart | `3.8.0` | `aws_load_balancer_controller_version` | `infrastructure/aws/aws_load_balancer_controller` |
 | `nullplatform-cert-manager-config` chart | `2.35.0` | `cert_manager_config_version` | `infrastructure/commons/cert_manager` |
 | `cert-manager-webhook-oci` chart | `1.4.1` | `cert_manager_webhook_oci_version` (only with `cloud_provider = "oci"`) | `infrastructure/commons/cert_manager` |
 | EKS Kubernetes version | `1.36` | `kubernetes_version` | `infrastructure/aws/eks` |
 | AKS Kubernetes version | — (the version your cluster runs) | `kubernetes_version` | `infrastructure/azure/aks` |
 | OKE Kubernetes version | — (the version your cluster runs) | `kubernetes_version` | `infrastructure/oci/oke` |
-| EKS node AMI | `1.36.5-20261031` | `ami_release_version` (with `use_latest_ami_release_version = false`) | `infrastructure/aws/eks` |
+| EKS node AMI | `1.36.8-20261225` | `ami_release_version` (with `use_latest_ami_release_version = false`) | `infrastructure/aws/eks` |
 | `vpc-cni` addon | `v1.22.4-eksbuild.3` | `addon_versions["vpc-cni"]` | `infrastructure/aws/eks` |
 | `coredns` addon | `v1.14.7-eksbuild.10` | `addon_versions["coredns"]` | `infrastructure/aws/eks` |
 | `kube-proxy` addon | `v1.36.0-eksbuild.25` | `addon_versions["kube-proxy"]` | `infrastructure/aws/eks` |
@@ -72,33 +72,33 @@ same cluster.
 
 ```hcl
 module "base" {
-  nullplatform_base_helm_version = "2.44.8"
-  logging_controller_image_tag   = "v1.7.1"
-  gateway_api_crd_ref            = "v1.5.1"
+  nullplatform_base_helm_version = "2.47.0"
+  logging_controller_image_tag   = "v1.9.0"
+  gateway_api_crd_ref            = "v1.6.0"
 }
 
 module "agent" {
-  nullplatform_agent_helm_version = "3.6.0"
-  image_tag                       = "0.15.1"
-  agent_traffic_manager_tag       = "v1.9.0"
+  nullplatform_agent_helm_version = "5.1.0"
+  image_tag                       = "0.15.10"
+  agent_traffic_manager_tag       = "v1.10.0"
 
   # Only for an install without packages (worker_orchestrator = false, the legacy
   # exec flow): the agent clones these repositories at startup. With packages the
   # scopes and services come from each package, so leave agent_repo unset.
   # agent_repo = [
-  #   "https://github.com/nullplatform/scopes.git#v1.20.0",
-  #   "https://github.com/nullplatform/scopes-lambda.git#v0.13.1",
-  #   "https://github.com/nullplatform/scopes-static-files.git#v4.1.4",
+  #   "https://github.com/nullplatform/scopes.git#v1.25.1",
+  #   "https://github.com/nullplatform/scopes-lambda.git#v0.14.2",
+  #   "https://github.com/nullplatform/scopes-static-files.git#v4.4.2",
   # ]
 }
 
 # eks, aks and gke all take this
 module "container_orchestration" {
-  traffic_manager_version = "v1.9.0"
+  traffic_manager_version = "v1.10.0"
 }
 
 module "cert_manager" {
-  cert_manager_version        = "v1.21.3"
+  cert_manager_version        = "v1.22.0"
   cert_manager_config_version = "2.35.0"
 
   # Only with cloud_provider = "oci"
@@ -107,7 +107,7 @@ module "cert_manager" {
 
 module "eks" {
   kubernetes_version             = "1.36" # aks and oke take kubernetes_version too: pin what the cluster runs
-  ami_release_version            = "1.36.5-20261031"
+  ami_release_version            = "1.36.8-20261225"
   use_latest_ami_release_version = false
 
   addon_versions = {
@@ -120,22 +120,22 @@ module "eks" {
 }
 
 module "external_dns" {
-  external_dns_version = "1.23.0"
+  external_dns_version = "1.24.0"
 }
 
 module "aws_load_balancer_controller" {
-  aws_load_balancer_controller_version = "3.6.2"
+  aws_load_balancer_controller_version = "3.8.0"
 }
 
 module "prometheus" {
-  prometheus_version = "29.47.1"
+  prometheus_version = "31.3.4"
 }
 
 module "istio" {
-  istio_base_version = "1.30.8"
-  istiod_version     = "1.30.8"
-  # The 1.30.x charts default to registry.istio.io/release, which upstream is
-  # decommissioning. Use docker.io/istio, or a private mirror plus image_pull_secrets.
+  istio_base_version = "1.31.6"
+  istiod_version     = "1.31.6"
+  # Where Istio publishes every release. If the cluster cannot reach it, use a private
+  # mirror plus image_pull_secrets.
   image_hub = "docker.io/istio"
 }
 
@@ -222,12 +222,28 @@ It is also applied on every install *and upgrade*, not only on first install: th
 --server-side --force-conflicts`, so the ref is resolved against GitHub on each apply and the
 cluster's CRDs are reconciled to it. A branch there would be followed silently on every upgrade.
 
-**Two places set that ref, and they do not agree.** The `nullplatform/base` module always passes
-its own value through (`locals.tf`), so a module user gets the `v1.5.1` in the table above. The
-chart's own default is still `v1.3.0`, which is what Istio 1.27 documented — so installing
-`nullplatform-base` directly, without the module, lands Gateway API `v1.3.0` CRDs under the Istio
-`1.30.4` these modules deploy, which is the mismatch the paragraph above warns about. The table
-tracks the module value; the chart default is a separate fix in `nullplatform/helm-charts`.
+**Two places set that ref.** The `nullplatform/base` module always passes its own value through
+(`locals.tf`), so a module user gets the `v1.6.0` in the table above. The `nullplatform-base`
+chart has its own default (`global.gatewayApiCrdRef`), which only applies when the chart is
+installed directly, without the module; it moves in `nullplatform/helm-charts`, so check that it
+matches the Istio you run. The table tracks the module value.
+
+**Move Istio and the CRD ref together.** `gateway_api_crd_ref` has a default and the Istio
+versions do not, so an install that takes a new release of these modules but keeps Istio `1.30`
+gets `v1.6.0` CRDs under an Istio built against `v1.5.1`, the mismatch described above. Either
+bump Istio in the same change or pin `gateway_api_crd_ref = "v1.5.1"` until you do. Upgrade
+istiod first and the CRDs after it.
+
+**Istio runs one minor behind the newest.** `istio_base_version` and `istiod_version` track the
+newest patch of the minor before the newest one: `1.31.x` while `1.32` is the newest, moving to
+`1.32.x` when `1.33` is released. Istio supports upgrading one minor at a time, and each minor
+moves the Gateway API CRDs and the supported Kubernetes range with it.
+
+**Istio `1.30` → `1.31`.** Read the
+[upgrade notes](https://istio.io/latest/news/releases/1.31.x/announcing-1.31/upgrade-notes/)
+before you bump. Istio `1.30` reached end of life in December 2026. Use `1.31.6` or newer: earlier
+`1.31` patches can leave a gateway without listeners after istiod restarts. From `1.31` istiod also
+sends endpoints that are not ready to the proxies, marked as unhealthy; they get no traffic.
 
 **Kubernetes runs one minor behind the newest.** `kubernetes_version` tracks the EKS minor
 before the newest one (per endoflife.date): `1.36` while `1.37` is the newest, moving to `1.37`

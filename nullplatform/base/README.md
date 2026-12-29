@@ -22,7 +22,7 @@ The module creates two kubernetes_namespace_v1 resources (nullplatform-tools and
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "your-k8s-provider"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -34,7 +34,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "eks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -46,7 +46,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "gke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -58,7 +58,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "aks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -70,7 +70,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "oke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -82,7 +82,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "aro"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -94,7 +94,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
 
   k8s_provider                   = "generic"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -119,7 +119,7 @@ module "base" {
 Prerequisites:
 
 - Istio >= 1.22.
-- Gateway API CRDs >= v1.2. The default `gateway_api_crd_ref` (v1.5.1) needs Kubernetes >= 1.31.
+- Gateway API CRDs >= v1.2 (the default `gateway_api_crd_ref` installs v1.6.0).
 - Kubernetes >= 1.30 for the route policies; on older clusters set `gateway_in_cluster_route_ownership = false` and keep `gateway_route_attachment_enforcement` at `Warn`.
 - Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
 
@@ -181,7 +181,7 @@ resource "example_resource" "this" {
 | <a name="input_dynatrace_metrics_enabled"></a> [dynatrace\_metrics\_enabled](#input\_dynatrace\_metrics\_enabled) | Enable metrics forwarding to Dynatrace. Set to false to send only logs. | `bool` | `true` | no |
 | <a name="input_exporter_prometheus_port"></a> [exporter\_prometheus\_port](#input\_exporter\_prometheus\_port) | Port Number to Prometheus exporter. | `string` | `"2021"` | no |
 | <a name="input_gateway_additional"></a> [gateway\_additional](#input\_gateway\_additional) | Extra gateways the base chart creates in the gateway namespace besides the internal (gateway-private) and public<br/>ones. Each gets the same Gateway, 80->443 redirect HTTPRoute, HPA and PDB. Scopes attach their routes to them<br/>through additional\_private\_gateways / additional\_public\_gateways in nullplatform/container\_orchestration.<br/>Only name is required. load\_balancer\_type defaults to "internal"; the TLS secret follows it (wildcard-tls-internal<br/>for internal, wildcard-tls for external) unless tls\_secret\_name is set. aws.name, the load balancer's name in AWS,<br/>defaults to name: changing it on an existing gateway replaces its load balancer, address and DNS name.<br/>Requires nullplatform\_base\_helm\_version >= 2.46.0; older charts ignore the list. | <pre>list(object({<br/>    name               = string<br/>    enabled            = optional(bool, true)<br/>    load_balancer_type = optional(string, "internal")<br/>    tls_secret_name    = optional(string, "")<br/>    addresses = optional(list(object({<br/>      type  = optional(string, "IPAddress")<br/>      value = string<br/>    })), [])<br/>    autoscaling = optional(object({<br/>      min_replicas = optional(number, 2)<br/>      max_replicas = optional(number, 10)<br/>    }), {})<br/>    aws = optional(object({<br/>      name              = optional(string)<br/>      security_group_id = optional(string, "")<br/>      dns_name          = optional(string, "")<br/>    }), {})<br/>    azure = optional(object({<br/>      subnet = optional(string, "")<br/>      nsg_id = optional(string, "")<br/>    }), {})<br/>    gcp = optional(object({<br/>      firewall_name = optional(string, "")<br/>    }), {})<br/>    oci = optional(object({<br/>      subnet                        = optional(string, "")<br/>      security_list_management_mode = optional(string, "")<br/>      network_security_group_ids    = optional(string, "")<br/>    }), {})<br/>  }))</pre> | `[]` | no |
-| <a name="input_gateway_api_crd_ref"></a> [gateway\_api\_crd\_ref](#input\_gateway\_api\_crd\_ref) | Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install\_gateway\_v2\_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod. | `string` | `"v1.5.1"` | no |
+| <a name="input_gateway_api_crd_ref"></a> [gateway\_api\_crd\_ref](#input\_gateway\_api\_crd\_ref) | Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install\_gateway\_v2\_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod. | `string` | `"v1.6.0"` | no |
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
@@ -333,7 +333,7 @@ resource "example_resource" "this" {
     },
     {
       "name": "gateway_api_crd_ref",
-      "description": "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod.",
+      "description": "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod.",
       "required": false
     },
     {
@@ -726,6 +726,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "a0fd5d15482f98a7f80c91ac599908e8"
+  "hash": "47a7d66a835a9fd6a3b3ae5af37e0f51"
 }
 END_AI_METADATA -->

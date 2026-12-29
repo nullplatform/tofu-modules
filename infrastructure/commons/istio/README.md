@@ -22,7 +22,7 @@ The module creates two helm_release resources: helm_release.istio_base deploys t
 
 ```hcl
 module "istio" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/commons/istio?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/commons/istio?ref=v9.34.0"
 
   istio_base_version = "your-istio-base-version"
   istiod_version     = "your-istiod-version"
@@ -129,6 +129,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "106c6a0300baf5e24788913092333be4"
+  "hash": "5c0396b289f32cc6e3c75aa98c2cf027"
 }
 END_AI_METADATA -->

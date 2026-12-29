@@ -8,7 +8,8 @@ set -euo pipefail
 # Usage: check-versions-upstream.sh [--markdown] [--write]
 #
 # Exit 0 when every pin is current, 1 when something is behind or unreadable,
-# 3 when the Ready-to-paste block sets a variable its module does not declare.
+# 3 when the Ready-to-paste block sets a variable its module does not declare, or
+# a table row has no upstream source here.
 
 # VERSIONS_DOC lets CI run this script against a checkout of another ref, and
 # lets a test point it at a fixture. VERSIONS_ROOT is where the modules the
@@ -36,8 +37,8 @@ upstream_for() {
     '`nullplatform-agent` chart')       echo 'gh-tag:nullplatform/helm-charts:nullplatform-agent-' ;;
     '`cert-manager` chart')             echo 'gh-release:cert-manager/cert-manager' ;;
     '`prometheus` chart')               echo 'helm-index:https://prometheus-community.github.io/helm-charts/index.yaml:prometheus' ;;
-    '`istio-base` chart')               echo 'helm-index:https://blob.istio.io/istio-release/charts/index.yaml:base' ;;
-    '`istiod` chart')                   echo 'helm-index:https://blob.istio.io/istio-release/charts/index.yaml:istiod' ;;
+    '`istio-base` chart')               echo 'helm-index-n1:https://blob.istio.io/istio-release/charts/index.yaml:base' ;;
+    '`istiod` chart')                   echo 'helm-index-n1:https://blob.istio.io/istio-release/charts/index.yaml:istiod' ;;
     '`gateway-api` CRDs')               echo 'istio-gomod' ;;
     '`k8s-logs-controller`')            echo 'ecr:nullplatform/k8s-logs-controller' ;;
     '`controlplane-agent`')             echo 'ecr:nullplatform/controlplane-agent' ;;
@@ -49,7 +50,11 @@ upstream_for() {
     '`external-dns` chart')             echo 'helm-index:https://kubernetes-sigs.github.io/external-dns/index.yaml:external-dns' ;;
     '`aws-load-balancer-controller` chart') echo 'helm-index:https://aws.github.io/eks-charts/index.yaml:aws-load-balancer-controller' ;;
     '`nullplatform-cert-manager-config` chart') echo 'helm-index:https://nullplatform.github.io/helm-charts/index.yaml:nullplatform-cert-manager-config' ;;
+    '`cert-manager-webhook-oci` chart') echo 'helm-index:https://dn13.gitlab.io/cert-manager-webhook-oci/index.yaml:cert-manager-webhook-oci' ;;
     'EKS Kubernetes version')           echo 'eks-n1' ;;
+    # The table names no version for these: each install pins what it already runs.
+    'AKS Kubernetes version' | 'OKE Kubernetes version')
+                                        echo 'manual:pin the version the cluster runs' ;;
     'EKS node AMI')                     echo 'eks-ami' ;;
     # Addon builds are listed only by the EKS API, which needs AWS credentials
     # this check does not have. Reported, never compared.
@@ -77,6 +82,7 @@ hcl_vars_for() {
     '`external-dns` chart')             echo 'external_dns_version' ;;
     '`aws-load-balancer-controller` chart') echo 'aws_load_balancer_controller_version' ;;
     '`nullplatform-cert-manager-config` chart') echo 'cert_manager_config_version' ;;
+    '`cert-manager-webhook-oci` chart') echo 'cert_manager_webhook_oci_version' ;;
     'EKS Kubernetes version')           echo 'kubernetes_version' ;;
     'EKS node AMI')                     echo 'ami_release_version' ;;
     # Keys of the addon_versions map. Manual rows are never rewritten; listing
@@ -120,8 +126,8 @@ module_dirs_for() {
 # The reason is printed in the report so it travels with the drift.
 frozen_reason() {
   case "$1" in
-    # No row is held back today: gateway-api follows the pinned Istio and the
-    # Kubernetes version follows the minor before the newest. Add one here to
+    # No row is held back today: gateway-api follows the pinned Istio, and Istio
+    # and the Kubernetes version follow the minor before the newest. Add one here to
     # report a row without rewriting it.
     *) echo '' ;;
   esac
@@ -209,13 +215,29 @@ gh_tag_latest() {
 
 # Highest version of one chart in a Helm repository index. The index is the
 # authoritative list of published chart versions and needs no tag pagination.
-helm_index_latest() {
+helm_index_versions() {
   local url="$1" chart="$2"
   curl -fsSL "$url" | awk -v chart="  $chart:" '
     $0 == chart { inchart = 1; next }
     inchart && /^  [a-zA-Z]/ { inchart = 0 }
     inchart && $1 == "version:" { print $2 }
-  ' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV | head -1
+  ' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV
+}
+
+helm_index_latest() {
+  helm_index_versions "$1" "$2" | head -1
+}
+
+# Newest patch of the minor before the newest one, e.g. 1.31.6 while 1.32 is the
+# newest. Istio supports upgrading one minor at a time and a new minor moves the
+# Gateway API CRDs and the supported Kubernetes range with it, so the table runs
+# one behind and moves on its own when the next minor is released.
+helm_index_n1_latest() {
+  local versions minor
+  versions="$(helm_index_versions "$1" "$2")"
+  minor="$(printf '%s\n' "$versions" | sed -E 's/^v?([0-9]+\.[0-9]+)\..*/\1/' | awk '!seen[$0]++' | sed -n 2p)"
+  [ -n "$minor" ] || return 0
+  printf '%s\n' "$versions" | grep -E "^v?${minor//./\\.}\.[0-9]+$" | head -1
 }
 
 gh_release_latest() {
@@ -268,6 +290,7 @@ resolve_latest() {
     gh-release) gh_release_latest "$rest" ;;
     gh-tag)     gh_tag_latest "${rest%%:*}" "${rest#*:}" ;;
     helm-index) helm_index_latest "${rest%:*}" "${rest##*:}" ;;
+    helm-index-n1) helm_index_n1_latest "${rest%:*}" "${rest##*:}" ;;
     gh-semver)  gh_json "https://api.github.com/repos/$rest/tags?per_page=100" |
                   jq -r '.[].name' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV | head -1 ;;
     eks-n1)     eks_n1_latest ;;
@@ -283,6 +306,7 @@ bare() { echo "${1#v}"; }
 ECR_TOKEN="$(ecr_token || true)"
 
 ROWS=()
+INVALID=()
 RESOLVED=''
 DRIFT=0
 BROKEN=0
@@ -308,8 +332,11 @@ while IFS='|' read -r _ component pinned _; do
 
   spec="$(upstream_for "$component")"
   if [ -z "$spec" ]; then
-    # An unmapped row means the table grew and this script did not. Fail loud.
+    # An unmapped row means the table grew and this script did not. It blocks
+    # every rewrite until someone maps it, so fail the check (exit 3) on the pull
+    # request that adds the row instead of reporting it as ordinary drift.
     ROWS+=("$component|$pinned|-|unmapped: add it to upstream_for()")
+    INVALID+=("table row $component has no upstream source: add it to upstream_for()")
     BROKEN=1
     continue
   fi
@@ -395,7 +422,6 @@ done < <(awk '/^```hcl/{inblock=1; next} inblock && /^```/{inblock=0} inblock &&
 # "Unsupported argument", and nothing else would notice: the table can still
 # read as current. Only top-level arguments count, so the keys of a map such as
 # addon_versions are not mistaken for variables. Commented lines are skipped.
-INVALID=()
 UNMAPPED=" "
 while read -r label var; do
   dirs="$(module_dirs_for "$label")"
@@ -458,10 +484,12 @@ if [ "$WRITE" = 1 ] && [ "$DRIFT" = 1 ] && [ "$BROKEN" = 0 ]; then
       index($0, "| " comp " | `" old "` |") == 1 { gsub("`" old "`", "`" new "`"); }
       { print }
     ' "$DOC" > "$DOC.tmp" && mv "$DOC.tmp" "$DOC"
-    # The Ready-to-paste HCL block, one line per variable that carries this version.
+    # The Ready-to-paste HCL block, one line per variable that carries this version,
+    # commented out or not: optional arguments are listed as comments.
     for v in $(hcl_vars_for "$c"); do
       awk -v var="$v" -v old="$p" -v new="$l" '
-        $1 == var && $2 == "=" && $3 == "\"" old "\"" { sub("\"" old "\"", "\"" new "\""); }
+        { i = ($1 == "#") ? 2 : 1 }
+        $i == var && $(i + 1) == "=" && $(i + 2) == "\"" old "\"" { sub("\"" old "\"", "\"" new "\""); }
         { print }
       ' "$DOC" > "$DOC.tmp" && mv "$DOC.tmp" "$DOC"
     done

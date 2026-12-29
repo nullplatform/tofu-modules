@@ -11,12 +11,12 @@ variables {
 # Gateway API CRD ref
 ############################################
 
-run "gateway_api_crd_ref_defaults_to_istio_1_30_ref" {
+run "gateway_api_crd_ref_defaults_to_istio_1_31_ref" {
   command = plan
 
   assert {
-    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.5.1\"")
-    error_message = "gatewayApiCrdRef should default to v1.5.1, matching Istio 1.30"
+    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.6.0\"")
+    error_message = "gatewayApiCrdRef should default to v1.6.0, matching Istio 1.31"
   }
 }
 
@@ -24,11 +24,11 @@ run "gateway_api_crd_ref_override" {
   command = plan
 
   variables {
-    gateway_api_crd_ref = "v1.6.0"
+    gateway_api_crd_ref = "v1.6.1"
   }
 
   assert {
-    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.6.0\"")
+    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.6.1\"")
     error_message = "gatewayApiCrdRef should reflect the overridden ref"
   }
 }
