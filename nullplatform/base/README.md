@@ -115,21 +115,21 @@ resource "example_resource" "this" {
 ## Requirements
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="requirement_helm"></a> [helm](#requirement\_helm) | ~> 3.0 |
 | <a name="requirement_nullplatform"></a> [nullplatform](#requirement\_nullplatform) | ~> 0.0.86 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="provider_helm"></a> [helm](#provider\_helm) | 3.1.1 |
 | <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | 3.1.0 |
 
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [helm_release.base](https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release) | resource |
 | [kubernetes_namespace_v1.nullplatform_applications](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/namespace_v1) | resource |
 | [kubernetes_namespace_v1.nullplatform_tools](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/namespace_v1) | resource |
@@ -137,7 +137,7 @@ resource "example_resource" "this" {
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_aws_region"></a> [aws\_region](#input\_aws\_region) | AWS region where resources will be deployed. | `string` | `"us-east-1"` | no |
 | <a name="input_cloudwatch_access_logs_enabled"></a> [cloudwatch\_access\_logs\_enabled](#input\_cloudwatch\_access\_logs\_enabled) | Enable access logs in CloudWatch. | `bool` | `false` | no |
 | <a name="input_cloudwatch_custom_metrics_enabled"></a> [cloudwatch\_custom\_metrics\_enabled](#input\_cloudwatch\_custom\_metrics\_enabled) | Enable custom metrics in CloudWatch. | `bool` | `false` | no |
@@ -160,7 +160,7 @@ resource "example_resource" "this" {
 | <a name="input_dynatrace_metrics_enabled"></a> [dynatrace\_metrics\_enabled](#input\_dynatrace\_metrics\_enabled) | Enable metrics forwarding to Dynatrace. Set to false to send only logs. | `bool` | `true` | no |
 | <a name="input_exporter_prometheus_port"></a> [exporter\_prometheus\_port](#input\_exporter\_prometheus\_port) | Port Number to Prometheus exporter. | `string` | `"2021"` | no |
 | <a name="input_gateway_additional"></a> [gateway\_additional](#input\_gateway\_additional) | Extra gateways the base chart creates in the gateway namespace besides the internal (gateway-private) and public<br/>ones. Each gets the same Gateway, 80->443 redirect HTTPRoute, HPA and PDB. Scopes attach their routes to them<br/>through additional\_private\_gateways / additional\_public\_gateways in nullplatform/container\_orchestration.<br/>Only name is required. load\_balancer\_type defaults to "internal"; the TLS secret follows it (wildcard-tls-internal<br/>for internal, wildcard-tls for external) unless tls\_secret\_name is set. aws.name, the load balancer's name in AWS,<br/>defaults to name: changing it on an existing gateway replaces its load balancer, address and DNS name.<br/>Requires nullplatform\_base\_helm\_version >= 2.46.0; older charts ignore the list. | <pre>list(object({<br/>    name               = string<br/>    enabled            = optional(bool, true)<br/>    load_balancer_type = optional(string, "internal")<br/>    tls_secret_name    = optional(string, "")<br/>    addresses = optional(list(object({<br/>      type  = optional(string, "IPAddress")<br/>      value = string<br/>    })), [])<br/>    autoscaling = optional(object({<br/>      min_replicas = optional(number, 2)<br/>      max_replicas = optional(number, 10)<br/>    }), {})<br/>    aws = optional(object({<br/>      name              = optional(string)<br/>      security_group_id = optional(string, "")<br/>      dns_name          = optional(string, "")<br/>    }), {})<br/>    azure = optional(object({<br/>      subnet = optional(string, "")<br/>      nsg_id = optional(string, "")<br/>    }), {})<br/>    gcp = optional(object({<br/>      firewall_name = optional(string, "")<br/>    }), {})<br/>    oci = optional(object({<br/>      subnet                        = optional(string, "")<br/>      security_list_management_mode = optional(string, "")<br/>      network_security_group_ids    = optional(string, "")<br/>    }), {})<br/>  }))</pre> | `[]` | no |
-| <a name="input_gateway_api_crd_ref"></a> [gateway\_api\_crd\_ref](#input\_gateway\_api\_crd\_ref) | Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install\_gateway\_v2\_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod. | `string` | `"v1.5.1"` | no |
+| <a name="input_gateway_api_crd_ref"></a> [gateway\_api\_crd\_ref](#input\_gateway\_api\_crd\_ref) | Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install\_gateway\_v2\_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod. | `string` | `"v1.6.0"` | no |
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
@@ -225,7 +225,7 @@ resource "example_resource" "this" {
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_private_gateway_firewall_name"></a> [private\_gateway\_firewall\_name](#output\_private\_gateway\_firewall\_name) | The name of the private gateway firewall rule (GCP) |
 | <a name="output_private_gateway_nsg_id"></a> [private\_gateway\_nsg\_id](#output\_private\_gateway\_nsg\_id) | The ID of the private gateway NSG (Azure) |
 | <a name="output_private_gateway_security_group_id"></a> [private\_gateway\_security\_group\_id](#output\_private\_gateway\_security\_group\_id) | The ID of the private gateway security group (AWS) |
@@ -307,7 +307,7 @@ resource "example_resource" "this" {
     },
     {
       "name": "gateway_api_crd_ref",
-      "description": "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod.",
+      "description": "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod.",
       "required": false
     },
     {
@@ -675,6 +675,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "a771de1b1aba9aeb7d71d557db37158a"
+  "hash": "84c22d6bb88bf8cfc7c7934c03d3ecb3"
 }
 END_AI_METADATA -->
