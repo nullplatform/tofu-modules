@@ -127,7 +127,7 @@ run "gateway_access_log_enabled" {
   }
 
   assert {
-    condition     = yamldecode(helm_release.istiod.values[0]).meshConfig.extensionProviders[0].envoyFileAccessLog.logFormat.labels.upstream_cluster == "%UPSTREAM_CLUSTER_RAW%" && yamldecode(helm_release.istiod.values[0]).meshConfig.extensionProviders[0].envoyFileAccessLog.logFormat.labels.traffic == "%REQ(X-NULLPLATFORM-TRAFFIC)%"
+    condition     = yamldecode(helm_release.istiod.values[0]).meshConfig.extensionProviders[0].envoyFileAccessLog.logFormat.labels.upstream_cluster == "%UPSTREAM_CLUSTER_RAW%" && yamldecode(helm_release.istiod.values[0]).meshConfig.extensionProviders[0].envoyFileAccessLog.logFormat.labels.traffic == "%REQ(X-NULLPLATFORM-SOURCE)%"
     error_message = "the access log must be JSON (logFormat.labels) with the fields the logs-controller parses"
   }
 }
