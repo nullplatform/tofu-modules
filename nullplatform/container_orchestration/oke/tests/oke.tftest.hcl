@@ -199,7 +199,7 @@ run "service_to_service_absent_by_default" {
         strategy = "qualified"
       }
     })
-    error_message = "gateway.service_to_service should not be sent when service_to_service_enabled is not set"
+    error_message = "gateway.service_to_service_enabled should not be sent when service_to_service_enabled is not set"
   }
 }
 
@@ -218,18 +218,16 @@ run "service_to_service_enabled_is_sent" {
         namespace = "nullplatform"
       }
       gateway = {
-        namespace    = "gateways"
-        private_name = "private-gateway"
-        public_name  = "public-gateway"
-        service_to_service = {
-          enabled = true
-        }
+        namespace                  = "gateways"
+        private_name               = "private-gateway"
+        public_name                = "public-gateway"
+        service_to_service_enabled = true
       }
       naming = {
         strategy = "qualified"
       }
     })
-    error_message = "gateway.service_to_service should carry only enabled"
+    error_message = "gateway.service_to_service_enabled should be sent as a boolean"
   }
 }
 
@@ -248,12 +246,10 @@ run "service_to_service_disabled_is_sent" {
         namespace = "nullplatform"
       }
       gateway = {
-        namespace    = "gateways"
-        private_name = "private-gateway"
-        public_name  = "public-gateway"
-        service_to_service = {
-          enabled = false
-        }
+        namespace                  = "gateways"
+        private_name               = "private-gateway"
+        public_name                = "public-gateway"
+        service_to_service_enabled = false
       }
       naming = {
         strategy = "qualified"

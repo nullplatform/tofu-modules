@@ -315,6 +315,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "be4047a3c659c40d1cad08ddb4e5e435"
+  "hash": "f2e53c432c0f03523e8287e535dfde8c"
 }
 END_AI_METADATA -->

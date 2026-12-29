@@ -1,6 +1,6 @@
 locals {
   service_to_service = var.service_to_service_enabled != null ? {
-    service_to_service = { enabled = var.service_to_service_enabled }
+    service_to_service_enabled = var.service_to_service_enabled
   } : {}
 
   naming = { for k, v in {

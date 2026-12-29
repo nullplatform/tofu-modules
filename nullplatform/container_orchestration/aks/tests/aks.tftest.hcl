@@ -621,7 +621,7 @@ run "service_to_service_absent_by_default" {
         version = "1.8.0"
       }
     })
-    error_message = "gateway.service_to_service should not be sent when service_to_service_enabled is not set"
+    error_message = "gateway.service_to_service_enabled should not be sent when service_to_service_enabled is not set"
   }
 }
 
@@ -640,11 +640,9 @@ run "service_to_service_enabled_is_sent" {
         resource_group = "my-aks-resource-group"
       }
       gateway = {
-        namespace   = "istio-ingress"
-        public_name = "istio-ingress"
-        service_to_service = {
-          enabled = true
-        }
+        namespace                  = "istio-ingress"
+        public_name                = "istio-ingress"
+        service_to_service_enabled = true
       }
       naming = {
         strategy = "qualified"
@@ -653,7 +651,7 @@ run "service_to_service_enabled_is_sent" {
         version = "1.8.0"
       }
     })
-    error_message = "gateway.service_to_service should carry only enabled"
+    error_message = "gateway.service_to_service_enabled should be sent as a boolean"
   }
 }
 
@@ -672,11 +670,9 @@ run "service_to_service_disabled_is_sent" {
         resource_group = "my-aks-resource-group"
       }
       gateway = {
-        namespace   = "istio-ingress"
-        public_name = "istio-ingress"
-        service_to_service = {
-          enabled = false
-        }
+        namespace                  = "istio-ingress"
+        public_name                = "istio-ingress"
+        service_to_service_enabled = false
       }
       naming = {
         strategy = "qualified"
