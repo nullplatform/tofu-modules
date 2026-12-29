@@ -18,6 +18,19 @@
 * **packages:** drop `package.requires_providers` from `scope_definition` and `service_definition`, and the `missing_optional_requirements` output from `package_installation`, `scope_package_installation` and `service_package_installation`: the platform never accepted the declaration and provider 0.0.112 removed both, so a `tofu init -upgrade` under the `>= 0.0.110` pin failed to validate. The modules now require provider >= 0.0.112
 * **external_dns:** support public and private DNS on Azure with ExternalDNS: `label_filter` now applies to the `azure` and `azure-private-dns` providers, and the new `gateway_name` limits route sources to one Gateway, so a public instance keeps internal scopes out of the public zone while an `azure-private-dns` instance publishes them in the Private DNS zone (split-horizon)
 
+## [9.34.0](https://github.com/nullplatform/tofu-modules/compare/v9.33.2...v9.34.0) (2026-12-29)
+
+
+### Features
+
+* **base,istio:** pin Istio 1.31.6 and Gateway API v1.6.0 ([54b6754](https://github.com/nullplatform/tofu-modules/commit/54b6754dd78eab472c4cd06da7f34a40df14361e))
+* **base,istio:** pin Istio 1.31.6 and Gateway API v1.6.0 ([#758](https://github.com/nullplatform/tofu-modules/issues/758)) ([3b94262](https://github.com/nullplatform/tofu-modules/commit/3b9426275314be08178f203f5458a13b6cbed826))
+
+
+### Bug Fixes
+
+* **ci:** map every VERSIONS.md row and keep Istio one minor behind ([772e845](https://github.com/nullplatform/tofu-modules/commit/772e845033723101d529c33111f367a0c31a1c2b))
+
 ## [9.33.2](https://github.com/nullplatform/tofu-modules/compare/v9.33.1...v9.33.2) (2026-12-28)
 
 
