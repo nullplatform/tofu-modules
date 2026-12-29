@@ -69,8 +69,11 @@ locals {
       gateway_in_cluster_ports                    = jsonencode(var.gateway_in_cluster_ports)
       gateway_in_cluster_route_ownership          = var.gateway_in_cluster_route_ownership ? "true" : "false"
       gateway_route_attachment_enforcement        = var.gateway_route_attachment_enforcement
-      # Setting the list replaces the chart's default, so the agent always goes first
-      gateway_route_attachment_allowed_users = jsonencode(distinct(concat(["system:serviceaccount:${var.namespace}:nullplatform-agent"], var.gateway_route_attachment_allowed_users)))
+      # Setting the list replaces the chart's default (the agent's ServiceAccount)
+      gateway_route_attachment_allowed_users = jsonencode(distinct(concat(
+        [for sa in var.gateway_route_attachment_service_accounts : "system:serviceaccount:${coalesce(sa.namespace, var.namespace)}:${sa.name}"],
+        var.gateway_route_attachment_allowed_users
+      )))
       # JSON is valid YAML flow syntax, so the list renders inline under gateway.additional
       gateway_additional = jsonencode(local.gateway_additional)
 
