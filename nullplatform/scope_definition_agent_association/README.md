@@ -22,13 +22,21 @@ The module fetches a notification channel template via the `http` data source (o
 
 ```hcl
 module "scope_definition_agent_association" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/scope_definition_agent_association?ref=v9.30.1"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/scope_definition_agent_association?ref=v9.33.2"
 
   nrn                      = "your-nrn"
   scope_specification_id   = "your-scope-specification-id"
   scope_specification_slug = "your-scope-specification-slug"
   tags_selectors           = "your-tags-selectors"
 }
+```
+
+### Matching the agent image
+
+With `worker_orchestrator = false` the channel cmdline points at the agent's clone. Its home differs by image (`/root/.np`, or `/home/agent/.np` for `-nonroot` tags), so wire it from the agent module:
+
+```hcl
+  repo_path = "${module.agent.np_basepath}/nullplatform/scopes"
 ```
 
 ## Using Outputs
@@ -78,7 +86,7 @@ resource "example_resource" "this" {
 | <a name="input_override_repo_path"></a> [override\_repo\_path](#input\_override\_repo\_path) | Local filesystem path where the scope repository will be cloned. Only used by the legacy exec channel. | `string` | `null` | no |
 | <a name="input_overrides_service_path"></a> [overrides\_service\_path](#input\_overrides\_service\_path) | Local filesystem path to the directory containing override configurations. Only used by the legacy exec channel. | `string` | `null` | no |
 | <a name="input_package_slug"></a> [package\_slug](#input\_package\_slug) | Package/scope slug — the package-exec NP\_PLUGIN and default entrypoint path. Required when worker\_orchestrator = true. | `string` | `""` | no |
-| <a name="input_repo_path"></a> [repo\_path](#input\_repo\_path) | Local filesystem path where the scope repository will be cloned. Only used by the legacy exec channel. | `string` | `"/root/.np/nullplatform/scopes"` | no |
+| <a name="input_repo_path"></a> [repo\_path](#input\_repo\_path) | Local filesystem path where the scope repository will be cloned. Only used by the legacy exec channel. Must match the agent image: module.agent.np\_basepath followed by /nullplatform/scopes. | `string` | `"/root/.np/nullplatform/scopes"` | no |
 | <a name="input_repository_notification_channel"></a> [repository\_notification\_channel](#input\_repository\_notification\_channel) | repository of notification channel template | `string` | `"https://raw.githubusercontent.com/nullplatform/scopes/refs/heads"` | no |
 | <a name="input_repository_notification_channel_branch"></a> [repository\_notification\_channel\_branch](#input\_repository\_notification\_channel\_branch) | branch reference of notification channel template | `string` | `"main"` | no |
 | <a name="input_scope_specification_id"></a> [scope\_specification\_id](#input\_scope\_specification\_id) | ID of the scope (service) specification to associate with the agent notification channel | `string` | n/a | yes |
@@ -218,6 +226,6 @@ resource "example_resource" "this" {
   "outputs": [
     "notification_channel_id"
   ],
-  "hash": "0836ba5734cd80b70e6c90581b2580ae"
+  "hash": "2aab15a0f45087c30dff15af25994a60"
 }
 END_AI_METADATA -->

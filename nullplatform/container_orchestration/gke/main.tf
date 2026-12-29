@@ -29,6 +29,11 @@ locals {
     var.service_account_name != "" ? { service_account_name = var.service_account_name } : {},
   )
 
+  traffic_manager = merge(
+    { version = var.traffic_manager_version },
+    var.traffic_proxy != null ? { traffic_proxy = var.traffic_proxy } : {},
+  )
+
   naming = { for k, v in {
     strategy           = var.naming_strategy
     deployment_pattern = var.naming_deployment_pattern
@@ -46,7 +51,7 @@ locals {
     },
     length(local.resource_management) > 0 ? { resource_management = local.resource_management } : {},
     length(local.security) > 0 ? { security = local.security } : {},
-    { traffic_manager = { version = var.traffic_manager_version } },
+    { traffic_manager = local.traffic_manager },
     length(var.object_modifiers) > 0 ? { object_modifiers = { modifiers = var.object_modifiers } } : {},
     length(local.naming) > 0 ? { naming = local.naming } : {},
   )

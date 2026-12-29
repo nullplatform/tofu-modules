@@ -1,4 +1,35 @@
 locals {
+  # gateway_additional in the chart's keys (gateway.additional[]). Every key is set: the chart reads an empty
+  # string as unset, so "" keeps its default annotation, subnet or TLS secret.
+  gateway_additional = [for gw in var.gateway_additional : {
+    name             = gw.name
+    enabled          = gw.enabled
+    loadBalancerType = gw.load_balancer_type
+    tlsSecretName    = gw.tls_secret_name
+    addresses        = gw.addresses
+    autoscaling = {
+      minReplicas = gw.autoscaling.min_replicas
+      maxReplicas = gw.autoscaling.max_replicas
+    }
+    aws = {
+      name           = coalesce(gw.aws.name, gw.name)
+      securityGroups = gw.aws.security_group_id
+      dns_name       = gw.aws.dns_name
+    }
+    azure = {
+      subnet               = gw.azure.subnet
+      networkSecurityGroup = gw.azure.nsg_id
+    }
+    gcp = {
+      firewallRule = gw.gcp.firewall_name
+    }
+    oci = {
+      subnet                     = gw.oci.subnet
+      securityListManagementMode = gw.oci.security_list_management_mode
+      networkSecurityGroupIds    = gw.oci.network_security_group_ids
+    }
+  }]
+
   nullplatform_base_values = templatefile(
     "${path.module}/templates/nullplatform_base_values.tmpl.yaml",
     {
@@ -35,6 +66,8 @@ locals {
       gateway_internal_aws_name                   = var.gateway_internal_aws_name
       gateway_public_aws_dns_name                 = var.gateway_public_aws_dns_name
       gateway_private_aws_dns_name                = var.gateway_private_aws_dns_name
+      # JSON is valid YAML flow syntax, so the list renders inline under gateway.additional
+      gateway_additional = jsonencode(local.gateway_additional)
 
       # ---- gateway security (AWS) ----
       gateway_public_aws_security_groups  = var.gateway_public_aws_security_group_id

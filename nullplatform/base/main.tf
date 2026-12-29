@@ -44,8 +44,8 @@ resource "kubernetes_namespace_v1" "nullplatform_applications" {
 
 resource "helm_release" "base" {
   name       = "nullplatform-base"
-  chart      = "nullplatform-base"
-  repository = "https://nullplatform.github.io/helm-charts"
+  chart      = var.nullplatform_base_helm_chart
+  repository = var.nullplatform_base_helm_repository
   namespace  = var.namespace
   version    = var.nullplatform_base_helm_version
 

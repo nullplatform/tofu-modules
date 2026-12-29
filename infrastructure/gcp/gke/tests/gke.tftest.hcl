@@ -245,6 +245,56 @@ run "spot_pool_can_be_tainted" {
 }
 
 ###############################################################################
+# network_project_id: Shared VPC
+###############################################################################
+
+run "network_defaults_to_the_cluster_project" {
+  command = plan
+
+  assert {
+    condition     = local.network_project_id == var.project_id
+    error_message = "Without network_project_id the network must resolve in project_id, as before the input existed"
+  }
+}
+
+run "shared_vpc_network_resolves_in_the_host_project" {
+  command = plan
+
+  variables {
+    network_project_id = "myorg-host"
+  }
+
+  assert {
+    condition     = local.network_project_id == "myorg-host"
+    error_message = "network_project_id must be the project the cluster references its network and subnet in"
+  }
+}
+
+run "shared_vpc_works_in_autopilot_mode" {
+  command = plan
+
+  variables {
+    autopilot_enabled  = true
+    network_project_id = "myorg-host"
+  }
+
+  assert {
+    condition     = length(module.gke_autopilot) == 1 && local.network_project_id == "myorg-host"
+    error_message = "The Autopilot cluster must take the same host project"
+  }
+}
+
+run "network_project_id_must_be_a_project_id" {
+  command = plan
+
+  variables {
+    network_project_id = "projects/myorg-host"
+  }
+
+  expect_failures = [var.network_project_id]
+}
+
+###############################################################################
 # Outputs resolve in both modes
 ###############################################################################
 
