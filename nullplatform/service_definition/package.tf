@@ -65,12 +65,15 @@ locals {
   # creates it. The snapshot filter below is a guard for an action without a
   # snapshot, not a second-apply requirement.
 
-  # Explicit actions (from available_actions) win over the same action arriving
-  # through a spec's default expansion — its name/parent are author-chosen and
-  # stable from the first apply.
-  package_explicit_action_ids = local.package_enabled ? toset([
-    for r in nullplatform_action_specification.from_templates : r.id
-  ]) : toset([])
+  # Explicit actions (from available_actions and available_link_actions) win
+  # over the same action arriving through a spec's default expansion — its
+  # name/parent are author-chosen and stable from the first apply. A link lists
+  # every action it owns, templated ones included, so without this a link
+  # action would be pinned twice from the next release on.
+  package_explicit_action_ids = local.package_enabled ? toset(concat(
+    [for r in nullplatform_action_specification.from_templates : r.id],
+    [for r in nullplatform_action_specification.link_from_templates : r.id],
+  )) : toset([])
 
   # Default actions on the SERVICE spec, keyed by slug (unique within the spec).
   package_service_default_actions = local.package_enabled ? {
@@ -159,6 +162,19 @@ resource "nullplatform_package" "this" {
       resource_id          = components.value.id
       resource_revision_id = components.value.snap
       parent_id            = components.value.parent
+    }
+  }
+
+  # Action specifications of each link (available_link_actions), named
+  # "<link>/<template name>" and parented to their link.
+  dynamic "components" {
+    for_each = nullplatform_action_specification.link_from_templates
+    content {
+      name                 = components.key
+      resource_type        = "action_specification"
+      resource_id          = components.value.id
+      resource_revision_id = components.value.last_snapshot_id
+      parent_id            = components.value.link_specification_id
     }
   }
 

@@ -84,3 +84,17 @@ run "a_digest_that_is_not_sha256_is_refused" {
 
   expect_failures = [var.image_digest]
 }
+
+# Link action templates are read from the checkout, under their link.
+run "a_release_with_link_action_templates_plans" {
+  command = plan
+
+  variables {
+    available_link_actions = { connect = ["list-items"] }
+  }
+
+  assert {
+    condition     = output.package_version == "1.2.3"
+    error_message = "A release with link action templates must publish its version"
+  }
+}

@@ -78,6 +78,12 @@ variable "available_actions" {
   default     = []
 }
 
+variable "available_link_actions" {
+  description = "Action specifications of each link, written as templates under specs/links/<link>/actions/, by link template name: { connect = [\"list-items\"] }. Each key must be in available_links. The revision pins them under their link."
+  type        = map(list(string))
+  default     = {}
+}
+
 variable "link_slugs" {
   description = "Slug of each link specification, by template name. Omitted links take the slug the platform derives from their name."
   type        = map(string)
