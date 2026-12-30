@@ -455,6 +455,73 @@ run "deprecated_control_plane_agent_inputs_are_still_accepted" {
 }
 
 ############################################
+# In-cluster gateway (service-to-service)
+############################################
+
+run "in_cluster_gateway_defaults" {
+  command = plan
+
+  assert {
+    condition     = output.rendered_values == file("tests/fixtures/in_cluster_gateway_default_values.yaml")
+    error_message = "gateway.inCluster.ports should default to [8080]"
+  }
+}
+
+run "in_cluster_gateway_ports" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.47.0"
+    gateway_in_cluster_ports       = [80, 8080]
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.ports == [80, 8080]
+    error_message = "gateway.inCluster should carry the ports"
+  }
+}
+
+run "in_cluster_gateway_rejects_reserved_port" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [80, 15021]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+run "in_cluster_gateway_rejects_443" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [443]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+run "in_cluster_gateway_rejects_out_of_range_port" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [70000]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+run "in_cluster_gateway_rejects_duplicate_ports" {
+  command = plan
+
+  variables {
+    gateway_in_cluster_ports = [80, 80]
+  }
+
+  expect_failures = [var.gateway_in_cluster_ports]
+}
+
+############################################
 # Namespaces
 ############################################
 
@@ -641,5 +708,112 @@ run "chart_source_local_path_skips_version_check" {
   assert {
     condition     = length(yamldecode(output.rendered_values).gateway.additional) == 1
     error_message = "a local chart should accept gateway_additional whatever nullplatform_base_helm_version says"
+  }
+}
+
+############################################
+# Route ownership and attachment
+############################################
+
+run "route_policies_default" {
+  command = plan
+
+  assert {
+    condition = yamldecode(output.rendered_values).gateway.routeAttachment == {
+      enforcement  = "Warn"
+      allowedUsers = ["system:serviceaccount:nullplatform-tools:nullplatform-agent"]
+    } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == true
+    error_message = "routeAttachment should default to Warn with only the agent, and routeOwnership to true"
+  }
+}
+
+run "route_attachment_deny_with_extra_users" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version       = "2.47.0"
+    gateway_route_attachment_enforcement = "Deny"
+    gateway_route_attachment_service_accounts = [
+      { name = "np-agent" },
+      { name = "scope-worker", namespace = "nullplatform" },
+    ]
+    gateway_route_attachment_allowed_users = ["ci-deployer"]
+    gateway_in_cluster_route_ownership     = false
+  }
+
+  assert {
+    condition = yamldecode(output.rendered_values).gateway.routeAttachment == {
+      enforcement  = "Deny"
+      allowedUsers = ["system:serviceaccount:nullplatform-tools:np-agent", "system:serviceaccount:nullplatform:scope-worker", "ci-deployer"]
+    } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == false
+    error_message = "Deny should list the ServiceAccounts (namespace defaulting to var.namespace) and then the extra users; routeOwnership should render false"
+  }
+}
+
+run "route_attachment_rejects_unknown_enforcement" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version       = "2.47.0"
+    gateway_route_attachment_enforcement = "Audit"
+  }
+
+  expect_failures = [var.gateway_route_attachment_enforcement]
+}
+
+run "route_attachment_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version       = "2.46.0"
+    gateway_route_attachment_enforcement = "Deny"
+  }
+
+  expect_failures = [var.gateway_route_attachment_enforcement]
+}
+
+run "route_ownership_off_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version     = "2.46.0"
+    gateway_in_cluster_route_ownership = false
+  }
+
+  expect_failures = [var.gateway_in_cluster_route_ownership]
+}
+
+run "route_attachment_service_accounts_reject_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version            = "2.46.0"
+    gateway_route_attachment_service_accounts = [{ name = "np-agent" }]
+  }
+
+  expect_failures = [var.gateway_route_attachment_enforcement]
+}
+
+run "in_cluster_ports_warn_on_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_in_cluster_ports       = [80, 8080]
+  }
+
+  expect_failures = [check.gateway_in_cluster_ports_need_chart_2_47]
+}
+
+run "in_cluster_ports_default_does_not_warn_on_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.ports == [8080]
+    error_message = "the default ports should plan without warnings on any chart"
   }
 }

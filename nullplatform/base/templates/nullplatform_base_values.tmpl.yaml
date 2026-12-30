@@ -75,6 +75,12 @@ gateway:
       minReplicas: 2
       maxReplicas: 10
     loadBalancerType: "${gateway_public_load_balancer_type}"
+  routeAttachment:
+    enforcement: "${gateway_route_attachment_enforcement}"
+    allowedUsers: ${gateway_route_attachment_allowed_users}
+  inCluster:
+    ports: ${gateway_in_cluster_ports}
+    routeOwnership: ${gateway_in_cluster_route_ownership}
   additional: ${gateway_additional}
 # Logging configurations
 logging:

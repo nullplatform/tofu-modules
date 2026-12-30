@@ -102,6 +102,27 @@ module "base" {
 }
 ```
 
+### Usage with In-Cluster Gateway (service-to-service)
+
+```hcl
+module "base" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.32.0"
+
+  k8s_provider                   = "your-k8s-provider"
+  logging_controller_image_tag   = "your-logging-controller-image-tag"
+  nullplatform_base_helm_version = "your-nullplatform-base-helm-version"
+
+  gateway_in_cluster_ports = [8080, 9090]
+}
+```
+
+Prerequisites:
+
+- Istio >= 1.22.
+- Gateway API CRDs >= v1.2 (the default `gateway_api_crd_ref` installs v1.6.0).
+- Kubernetes >= 1.30 for the route policies; on older clusters set `gateway_in_cluster_route_ownership = false` and keep `gateway_route_attachment_enforcement` at `Warn`.
+- Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
+
 ## Using Outputs
 
 ```hcl
@@ -164,6 +185,8 @@ resource "example_resource" "this" {
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
+| <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-&lt;port&gt;, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
+| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes &gt;= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 to set it to false. | `bool` | `true` | no |
 | <a name="input_gateway_internal_aws_name"></a> [gateway\_internal\_aws\_name](#input\_gateway\_internal\_aws\_name) | Name of private gateway in AWS. | `string` | `"k8s-nullplatform-internal"` | no |
 | <a name="input_gateway_internal_enabled"></a> [gateway\_internal\_enabled](#input\_gateway\_internal\_enabled) | Enable the internal (private) gateway. | `bool` | `true` | no |
 | <a name="input_gateway_private_aws_dns_name"></a> [gateway\_private\_aws\_dns\_name](#input\_gateway\_private\_aws\_dns\_name) | n/a | `string` | `""` | no |
@@ -183,6 +206,9 @@ resource "example_resource" "this" {
 | <a name="input_gateway_public_name"></a> [gateway\_public\_name](#input\_gateway\_public\_name) | Name of the public Gateway resource created by the chart. Must match the gateway name the nullplatform agent resolves from container-orchestration.gateway.public\_name (e.g. 'internet-facing' on AKS), otherwise HTTPRoutes are created with an unresolvable parentRef. Defaults to 'gateway-public' for backward compatibility: changing it on an existing install recreates the Gateway and orphans every HTTPRoute referencing the old name, causing a traffic outage until routes are regenerated. | `string` | `"gateway-public"` | no |
 | <a name="input_gateway_public_oci_security_list_management_mode"></a> [gateway\_public\_oci\_security\_list\_management\_mode](#input\_gateway\_public\_oci\_security\_list\_management\_mode) | OCI Load Balancer security list management mode for the public gateway. Options: 'All' (recommended - auto-manages security lists), 'Frontend' (only frontend rules), 'None' (manual management). | `string` | `"All"` | no |
 | <a name="input_gateway_public_oci_subnet"></a> [gateway\_public\_oci\_subnet](#input\_gateway\_public\_oci\_subnet) | OCI subnet OCID for the public gateway load balancer (sets service.beta.kubernetes.io/oci-load-balancer-subnet1). | `string` | `""` | no |
+| <a name="input_gateway_route_attachment_allowed_users"></a> [gateway\_route\_attachment\_allowed\_users](#input\_gateway\_route\_attachment\_allowed\_users) | Users that are not ServiceAccounts allowed to attach routes to the platform gateways (see gateway\_route\_attachment\_service\_accounts). | `list(string)` | `[]` | no |
+| <a name="input_gateway_route_attachment_enforcement"></a> [gateway\_route\_attachment\_enforcement](#input\_gateway\_route\_attachment\_enforcement) | What happens when a user not in gateway\_route\_attachment\_service\_accounts or gateway\_route\_attachment\_allowed\_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes &gt;= 1.30) or Disabled. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 for anything but Warn. | `string` | `"Warn"` | no |
+| <a name="input_gateway_route_attachment_service_accounts"></a> [gateway\_route\_attachment\_service\_accounts](#input\_gateway\_route\_attachment\_service\_accounts) | ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 to change it. | <pre>list(object({<br/>    name      = string<br/>    namespace = optional(string)<br/>  }))</pre> | <pre>[<br/>  {<br/>    "name": "nullplatform-agent"<br/>  }<br/>]</pre> | no |
 | <a name="input_gateway_use_cluster_ip"></a> [gateway\_use\_cluster\_ip](#input\_gateway\_use\_cluster\_ip) | n/a | `bool` | `false` | no |
 | <a name="input_gateways_enabled"></a> [gateways\_enabled](#input\_gateways\_enabled) | Enable gateway resources (Helm chart). | `bool` | `true` | no |
 | <a name="input_gelf_enabled"></a> [gelf\_enabled](#input\_gelf\_enabled) | Enable GELF output. | `bool` | `false` | no |
@@ -358,6 +384,31 @@ resource "example_resource" "this" {
     {
       "name": "gateway_private_aws_dns_name",
       "description": "",
+      "required": false
+    },
+    {
+      "name": "gateway_in_cluster_ports",
+      "description": "Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support.",
+      "required": false
+    },
+    {
+      "name": "gateway_in_cluster_route_ownership",
+      "description": "Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform_base_helm_version >= 2.47.0 to set it to false.",
+      "required": false
+    },
+    {
+      "name": "gateway_route_attachment_service_accounts",
+      "description": "ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform_base_helm_version >= 2.47.0 to change it.",
+      "required": false
+    },
+    {
+      "name": "gateway_route_attachment_allowed_users",
+      "description": "Users that are not ServiceAccounts allowed to attach routes to the platform gateways (see gateway_route_attachment_service_accounts).",
+      "required": false
+    },
+    {
+      "name": "gateway_route_attachment_enforcement",
+      "description": "What happens when a user not in gateway_route_attachment_service_accounts or gateway_route_attachment_allowed_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn.",
       "required": false
     },
     {
@@ -675,6 +726,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "84c22d6bb88bf8cfc7c7934c03d3ecb3"
+  "hash": "47a7d66a835a9fd6a3b3ae5af37e0f51"
 }
 END_AI_METADATA -->
