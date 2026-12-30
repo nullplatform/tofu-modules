@@ -81,6 +81,7 @@ gateway:
   inCluster:
     ports: ${gateway_in_cluster_ports}
     routeOwnership: ${gateway_in_cluster_route_ownership}
+    mtls: ${gateway_in_cluster_mtls}
   additional: ${gateway_additional}
 # Logging configurations
 logging:

@@ -81,6 +81,7 @@ gateway:
   inCluster:
     ports: [8080]
     routeOwnership: true
+    mtls: false
   additional: []
 # Logging configurations
 logging:

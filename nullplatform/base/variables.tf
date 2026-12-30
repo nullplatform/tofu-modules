@@ -172,6 +172,24 @@ variable "gateway_in_cluster_route_ownership" {
   }
 }
 
+variable "gateway_in_cluster_mtls" {
+  type        = bool
+  description = "Require Istio mTLS from the app to the in-cluster listeners. Apps without an Istio sidecar can no longer call cluster-local URLs. Applies to every scope on the private gateway. Requires nullplatform_base_helm_version >= 2.48.0."
+  default     = false
+  nullable    = false
+  validation {
+    condition = !var.gateway_in_cluster_mtls || var.nullplatform_base_helm_repository == null || (
+      can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
+      try(
+        tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
+        (tonumber(split(".", var.nullplatform_base_helm_version)[0]) == 2 && tonumber(split(".", var.nullplatform_base_helm_version)[1]) >= 48),
+        false
+      )
+    )
+    error_message = "gateway_in_cluster_mtls needs nullplatform_base_helm_version 2.48.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
+  }
+}
+
 variable "gateway_route_attachment_enforcement" {
   type        = string
   description = "What happens when a user not in gateway_route_attachment_service_accounts or gateway_route_attachment_allowed_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn."

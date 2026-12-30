@@ -121,6 +121,7 @@ Prerequisites:
 - Istio >= 1.22.
 - Gateway API CRDs >= v1.2 (the default `gateway_api_crd_ref` installs v1.6.0).
 - Kubernetes >= 1.30 for the route policies; on older clusters set `gateway_in_cluster_route_ownership = false` and keep `gateway_route_attachment_enforcement` at `Warn`.
+- `gateway_in_cluster_mtls = true` requires Istio mTLS on those listeners: only apps with an Istio sidecar can call them.
 - Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
 
 ## Using Outputs
@@ -185,6 +186,7 @@ resource "example_resource" "this" {
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
+| <a name="input_gateway_in_cluster_mtls"></a> [gateway\_in\_cluster\_mtls](#input\_gateway\_in\_cluster\_mtls) | Require Istio mTLS from the app to the in-cluster listeners. Apps without an Istio sidecar can no longer call cluster-local URLs. Applies to every scope on the private gateway. Requires nullplatform\_base\_helm\_version >= 2.48.0. | `bool` | `false` | no |
 | <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
 | <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version >= 2.47.0 to set it to false. | `bool` | `true` | no |
 | <a name="input_gateway_internal_aws_name"></a> [gateway\_internal\_aws\_name](#input\_gateway\_internal\_aws\_name) | Name of private gateway in AWS. | `string` | `"k8s-nullplatform-internal"` | no |
@@ -384,6 +386,11 @@ resource "example_resource" "this" {
     {
       "name": "gateway_private_aws_dns_name",
       "description": "",
+      "required": false
+    },
+    {
+      "name": "gateway_in_cluster_mtls",
+      "description": "Require Istio mTLS from the app to the in-cluster listeners. Apps without an Istio sidecar can no longer call cluster-local URLs. Applies to every scope on the private gateway. Requires nullplatform_base_helm_version >= 2.48.0.",
       "required": false
     },
     {
@@ -726,6 +733,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "47a7d66a835a9fd6a3b3ae5af37e0f51"
+  "hash": "b7ac3d252c409e9b4b8bc6dcd65e8785"
 }
 END_AI_METADATA -->
