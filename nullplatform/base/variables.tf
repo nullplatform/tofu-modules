@@ -156,7 +156,7 @@ variable "gateway_in_cluster_ports" {
 
 variable "gateway_in_cluster_route_ownership" {
   type        = bool
-  description = "Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform_base_helm_version >= 2.47.0 to set it to false."
+  description = "Only for nullplatform_base_helm_version 2.47.x, ignored from 2.48.0 (see gateway_in_cluster_route_attachment): deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30; set false on older clusters."
   default     = true
   nullable    = false
   validation {
@@ -169,6 +169,28 @@ variable "gateway_in_cluster_route_ownership" {
       )
     )
     error_message = "gateway_in_cluster_route_ownership = false needs nullplatform_base_helm_version 2.47.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
+  }
+}
+
+variable "gateway_in_cluster_route_attachment" {
+  type        = string
+  description = "Routes that reach the in-cluster listeners (sectionName in-cluster-*, or none on the private gateway) from users or namespaces outside gateway_route_attachment_*: Deny (default), Warn or Disabled. Deny and Warn need Kubernetes >= 1.30. Requires nullplatform_base_helm_version >= 2.48.0 for anything but Deny."
+  default     = "Deny"
+  nullable    = false
+  validation {
+    condition     = contains(["Warn", "Deny", "Disabled"], var.gateway_in_cluster_route_attachment)
+    error_message = "gateway_in_cluster_route_attachment must be Warn, Deny or Disabled."
+  }
+  validation {
+    condition = var.gateway_in_cluster_route_attachment == "Deny" || var.nullplatform_base_helm_repository == null || (
+      can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
+      try(
+        tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
+        (tonumber(split(".", var.nullplatform_base_helm_version)[0]) == 2 && tonumber(split(".", var.nullplatform_base_helm_version)[1]) >= 48),
+        false
+      )
+    )
+    error_message = "gateway_in_cluster_route_attachment other than Deny needs nullplatform_base_helm_version 2.48.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
   }
 }
 

@@ -722,8 +722,8 @@ run "route_policies_default" {
     condition = yamldecode(output.rendered_values).gateway.routeAttachment == {
       enforcement  = "Warn"
       allowedUsers = ["system:serviceaccount:nullplatform-tools:nullplatform-agent"]
-    } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == true
-    error_message = "routeAttachment should default to Warn with only the agent, and routeOwnership to true"
+    } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == true && yamldecode(output.rendered_values).gateway.inCluster.routeAttachment == "Deny"
+    error_message = "routeAttachment should default to Warn with only the agent, routeOwnership to true and the in-cluster routeAttachment to Deny"
   }
 }
 
@@ -781,6 +781,42 @@ run "route_ownership_off_rejects_old_chart" {
   }
 
   expect_failures = [var.gateway_in_cluster_route_ownership]
+}
+
+run "in_cluster_route_attachment_disabled" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version      = "2.48.0"
+    gateway_in_cluster_route_attachment = "Disabled"
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.routeAttachment == "Disabled"
+    error_message = "gateway_in_cluster_route_attachment should render as gateway.inCluster.routeAttachment"
+  }
+}
+
+run "in_cluster_route_attachment_rejects_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version      = "2.47.0"
+    gateway_in_cluster_route_attachment = "Disabled"
+  }
+
+  expect_failures = [var.gateway_in_cluster_route_attachment]
+}
+
+run "in_cluster_route_attachment_rejects_unknown_value" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version      = "2.48.0"
+    gateway_in_cluster_route_attachment = "Audit"
+  }
+
+  expect_failures = [var.gateway_in_cluster_route_attachment]
 }
 
 run "route_attachment_service_accounts_reject_old_chart" {
