@@ -120,7 +120,8 @@ Prerequisites:
 
 - Istio >= 1.22.
 - Gateway API CRDs >= v1.2 (the default `gateway_api_crd_ref` installs v1.6.0).
-- Kubernetes >= 1.30 for the route policies; on older clusters set `gateway_in_cluster_route_ownership = false` and keep `gateway_route_attachment_enforcement` at `Warn`.
+- Kubernetes >= 1.30 for the route policies; on older clusters set `gateway_in_cluster_route_attachment = "Disabled"` (`gateway_in_cluster_route_ownership = false` with chart 2.47.x) and keep `gateway_route_attachment_enforcement` at `Warn`.
+- With chart >= 2.48.0, only the agent (`gateway_route_attachment_*`) may attach routes to the in-cluster listeners, also routes without `sectionName` on the private gateway; give other routes `sectionName: http` or `https`.
 - Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
 
 ## Using Outputs
@@ -186,7 +187,8 @@ resource "example_resource" "this" {
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
 | <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
-| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version >= 2.47.0 to set it to false. | `bool` | `true` | no |
+| <a name="input_gateway_in_cluster_route_attachment"></a> [gateway\_in\_cluster\_route\_attachment](#input\_gateway\_in\_cluster\_route\_attachment) | Routes that reach the in-cluster listeners (sectionName in-cluster-*, or none on the private gateway) from users or namespaces outside gateway\_route\_attachment\_*: Deny (default), Warn or Disabled. Deny and Warn need Kubernetes >= 1.30. Requires nullplatform\_base\_helm\_version >= 2.48.0 for anything but Deny. | `string` | `"Deny"` | no |
+| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Only for nullplatform\_base\_helm\_version 2.47.x, ignored from 2.48.0 (see gateway\_in\_cluster\_route\_attachment): deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30; set false on older clusters. | `bool` | `true` | no |
 | <a name="input_gateway_internal_aws_name"></a> [gateway\_internal\_aws\_name](#input\_gateway\_internal\_aws\_name) | Name of private gateway in AWS. | `string` | `"k8s-nullplatform-internal"` | no |
 | <a name="input_gateway_internal_enabled"></a> [gateway\_internal\_enabled](#input\_gateway\_internal\_enabled) | Enable the internal (private) gateway. | `bool` | `true` | no |
 | <a name="input_gateway_private_aws_dns_name"></a> [gateway\_private\_aws\_dns\_name](#input\_gateway\_private\_aws\_dns\_name) | n/a | `string` | `""` | no |
@@ -392,8 +394,13 @@ resource "example_resource" "this" {
       "required": false
     },
     {
+      "name": "gateway_in_cluster_route_attachment",
+      "description": "Routes that reach the in-cluster listeners (sectionName in-cluster-*, or none on the private gateway) from users or namespaces outside gateway_route_attachment_*: Deny (default), Warn or Disabled. Deny and Warn need Kubernetes >= 1.30. Requires nullplatform_base_helm_version >= 2.48.0 for anything but Deny.",
+      "required": false
+    },
+    {
       "name": "gateway_in_cluster_route_ownership",
-      "description": "Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform_base_helm_version >= 2.47.0 to set it to false.",
+      "description": "Only for nullplatform_base_helm_version 2.47.x, ignored from 2.48.0 (see gateway_in_cluster_route_attachment): deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30; set false on older clusters.",
       "required": false
     },
     {
@@ -726,6 +733,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "47a7d66a835a9fd6a3b3ae5af37e0f51"
+  "hash": "8f6819c9cc1d1576dc712c849ccd770c"
 }
 END_AI_METADATA -->
