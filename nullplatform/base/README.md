@@ -22,7 +22,7 @@ The module creates two kubernetes_namespace_v1 resources (nullplatform-tools and
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "your-k8s-provider"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -34,7 +34,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "eks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -46,7 +46,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "gke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -58,7 +58,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "aks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -70,7 +70,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "oke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -82,7 +82,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "aro"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -94,7 +94,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "generic"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -106,7 +106,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.32.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "your-k8s-provider"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -185,8 +185,8 @@ resource "example_resource" "this" {
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
-| <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-&lt;port&gt;, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
-| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes &gt;= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 to set it to false. | `bool` | `true` | no |
+| <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
+| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version >= 2.47.0 to set it to false. | `bool` | `true` | no |
 | <a name="input_gateway_internal_aws_name"></a> [gateway\_internal\_aws\_name](#input\_gateway\_internal\_aws\_name) | Name of private gateway in AWS. | `string` | `"k8s-nullplatform-internal"` | no |
 | <a name="input_gateway_internal_enabled"></a> [gateway\_internal\_enabled](#input\_gateway\_internal\_enabled) | Enable the internal (private) gateway. | `bool` | `true` | no |
 | <a name="input_gateway_private_aws_dns_name"></a> [gateway\_private\_aws\_dns\_name](#input\_gateway\_private\_aws\_dns\_name) | n/a | `string` | `""` | no |
@@ -207,8 +207,8 @@ resource "example_resource" "this" {
 | <a name="input_gateway_public_oci_security_list_management_mode"></a> [gateway\_public\_oci\_security\_list\_management\_mode](#input\_gateway\_public\_oci\_security\_list\_management\_mode) | OCI Load Balancer security list management mode for the public gateway. Options: 'All' (recommended - auto-manages security lists), 'Frontend' (only frontend rules), 'None' (manual management). | `string` | `"All"` | no |
 | <a name="input_gateway_public_oci_subnet"></a> [gateway\_public\_oci\_subnet](#input\_gateway\_public\_oci\_subnet) | OCI subnet OCID for the public gateway load balancer (sets service.beta.kubernetes.io/oci-load-balancer-subnet1). | `string` | `""` | no |
 | <a name="input_gateway_route_attachment_allowed_users"></a> [gateway\_route\_attachment\_allowed\_users](#input\_gateway\_route\_attachment\_allowed\_users) | Users that are not ServiceAccounts allowed to attach routes to the platform gateways (see gateway\_route\_attachment\_service\_accounts). | `list(string)` | `[]` | no |
-| <a name="input_gateway_route_attachment_enforcement"></a> [gateway\_route\_attachment\_enforcement](#input\_gateway\_route\_attachment\_enforcement) | What happens when a user not in gateway\_route\_attachment\_service\_accounts or gateway\_route\_attachment\_allowed\_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes &gt;= 1.30) or Disabled. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 for anything but Warn. | `string` | `"Warn"` | no |
-| <a name="input_gateway_route_attachment_service_accounts"></a> [gateway\_route\_attachment\_service\_accounts](#input\_gateway\_route\_attachment\_service\_accounts) | ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 to change it. | <pre>list(object({<br/>    name      = string<br/>    namespace = optional(string)<br/>  }))</pre> | <pre>[<br/>  {<br/>    "name": "nullplatform-agent"<br/>  }<br/>]</pre> | no |
+| <a name="input_gateway_route_attachment_enforcement"></a> [gateway\_route\_attachment\_enforcement](#input\_gateway\_route\_attachment\_enforcement) | What happens when a user not in gateway\_route\_attachment\_service\_accounts or gateway\_route\_attachment\_allowed\_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform\_base\_helm\_version >= 2.47.0 for anything but Warn. | `string` | `"Warn"` | no |
+| <a name="input_gateway_route_attachment_service_accounts"></a> [gateway\_route\_attachment\_service\_accounts](#input\_gateway\_route\_attachment\_service\_accounts) | ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform\_base\_helm\_version >= 2.47.0 to change it. | <pre>list(object({<br/>    name      = string<br/>    namespace = optional(string)<br/>  }))</pre> | <pre>[<br/>  {<br/>    "name": "nullplatform-agent"<br/>  }<br/>]</pre> | no |
 | <a name="input_gateway_use_cluster_ip"></a> [gateway\_use\_cluster\_ip](#input\_gateway\_use\_cluster\_ip) | n/a | `bool` | `false` | no |
 | <a name="input_gateways_enabled"></a> [gateways\_enabled](#input\_gateways\_enabled) | Enable gateway resources (Helm chart). | `bool` | `true` | no |
 | <a name="input_gelf_enabled"></a> [gelf\_enabled](#input\_gelf\_enabled) | Enable GELF output. | `bool` | `false` | no |

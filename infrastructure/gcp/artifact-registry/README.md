@@ -21,7 +21,7 @@ The module provisions a google_artifact_registry_repository resource configured 
 
 ```hcl
 module "artifact-registry" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/gcp/artifact-registry?ref=v9.34.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//infrastructure/gcp/artifact-registry?ref=v9.35.0"
 
   location      = "your-location"
   project_id    = "your-project-id"
