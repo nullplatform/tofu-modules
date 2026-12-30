@@ -87,6 +87,10 @@ resource "terraform_data" "cross_variable_validation" {
       error_message = "rbac_scope \"labeled\" only applies to the nullplatform/scopes rules, and the agent does not run scopes. Set scope = \"labeled\" on the worker_service_accounts entry that runs them."
     }
     precondition {
+      condition     = var.rbac_scope != "labeled" || length(var.rbac_rules) == 0
+      error_message = "rbac_scope \"labeled\" only applies to the nullplatform/scopes rules: leave rbac_rules empty."
+    }
+    precondition {
       condition     = alltrue([for sa in var.worker_service_accounts : sa.scope != "labeled" || length(sa.rules) == 0])
       error_message = "worker_service_accounts[*].scope \"labeled\" only applies to the nullplatform/scopes rules: leave rules empty on that entry."
     }

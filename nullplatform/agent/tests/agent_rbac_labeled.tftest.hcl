@@ -244,6 +244,19 @@ run "a_labeled_worker_with_its_own_rules_is_refused" {
   }
 }
 
+run "a_labeled_agent_with_its_own_rules_is_refused" {
+  command = plan
+
+  expect_failures = [terraform_data.cross_variable_validation, check.labeled_scope_needs_labeled_namespaces]
+
+  variables {
+    worker_orchestrator = false
+    agent_repo          = ["https://github.com/nullplatform/scopes.git#v1.20.0"]
+    rbac_scope          = "labeled"
+    rbac_rules          = [{ apiGroups = ["apps"], resources = ["statefulsets"], verbs = ["get"] }]
+  }
+}
+
 run "chart_versions_after_5_2_are_accepted" {
   command = plan
 
