@@ -62,8 +62,8 @@ variable "install_gateway_v2_crd" {
 
 variable "gateway_api_crd_ref" {
   type        = string
-  description = "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod."
-  default     = "v1.5.1"
+  description = "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod."
+  default     = "v1.6.0"
 }
 
 ############################################
@@ -192,7 +192,7 @@ variable "gateway_in_cluster_mtls" {
 
 variable "gateway_route_attachment_enforcement" {
   type        = string
-  description = "What happens when a user other than the agent (or gateway_route_attachment_allowed_users) attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn."
+  description = "What happens when a user not in gateway_route_attachment_service_accounts or gateway_route_attachment_allowed_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn."
   default     = "Warn"
   nullable    = false
   validation {
@@ -200,7 +200,7 @@ variable "gateway_route_attachment_enforcement" {
     error_message = "gateway_route_attachment_enforcement must be Warn, Deny or Disabled."
   }
   validation {
-    condition = (var.gateway_route_attachment_enforcement == "Warn" && length(var.gateway_route_attachment_allowed_users) == 0) || var.nullplatform_base_helm_repository == null || (
+    condition = (var.gateway_route_attachment_enforcement == "Warn" && length(var.gateway_route_attachment_allowed_users) == 0 && length(var.gateway_route_attachment_service_accounts) == 1 && var.gateway_route_attachment_service_accounts[0].name == "nullplatform-agent" && coalesce(var.gateway_route_attachment_service_accounts[0].namespace, var.namespace) == var.namespace) || var.nullplatform_base_helm_repository == null || (
       can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
       try(
         tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
@@ -208,13 +208,27 @@ variable "gateway_route_attachment_enforcement" {
         false
       )
     )
-    error_message = "gateway_route_attachment_enforcement and gateway_route_attachment_allowed_users need nullplatform_base_helm_version 2.47.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
+    error_message = "gateway_route_attachment_enforcement, gateway_route_attachment_service_accounts and gateway_route_attachment_allowed_users need nullplatform_base_helm_version 2.47.0 or later. A local chart (nullplatform_base_helm_repository = null) is not checked."
+  }
+}
+
+variable "gateway_route_attachment_service_accounts" {
+  type = list(object({
+    name      = string
+    namespace = optional(string)
+  }))
+  description = "ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform_base_helm_version >= 2.47.0 to change it."
+  default     = [{ name = "nullplatform-agent" }]
+  nullable    = false
+  validation {
+    condition     = alltrue([for sa in var.gateway_route_attachment_service_accounts : can(regex("^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$", sa.name)) && (sa.namespace == null || can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", sa.namespace)))])
+    error_message = "gateway_route_attachment_service_accounts: name and namespace must be Kubernetes names."
   }
 }
 
 variable "gateway_route_attachment_allowed_users" {
   type        = list(string)
-  description = "Users allowed to attach routes to the platform gateways besides the agent's ServiceAccount, e.g. system:serviceaccount:<ns>:<sa> of workers that create routes (scopes, exposers)."
+  description = "Users that are not ServiceAccounts allowed to attach routes to the platform gateways (see gateway_route_attachment_service_accounts)."
   default     = []
   nullable    = false
 }
@@ -784,5 +798,20 @@ check "control_plane_agent_inputs_deprecated" {
   assert {
     condition     = var.control_plane_agent_image_tag == null && var.control_plane_agent_image_repository == null && var.control_plane_enabled == null && var.np_api_key == null
     error_message = "control_plane_enabled, control_plane_agent_image_tag, control_plane_agent_image_repository and np_api_key are deprecated and ignored: the base chart no longer runs a control plane agent nor needs an API key. Remove them; the agent image and key live in nullplatform/agent (image_tag, api_key)."
+  }
+}
+
+# Older charts ignore gateway.inCluster.ports: warn instead of failing the plan.
+check "gateway_in_cluster_ports_need_chart_2_47" {
+  assert {
+    condition = var.gateway_in_cluster_ports == tolist([8080]) || var.nullplatform_base_helm_repository == null || (
+      can(regex("^\\d+\\.\\d+\\.\\d+", var.nullplatform_base_helm_version)) &&
+      try(
+        tonumber(split(".", var.nullplatform_base_helm_version)[0]) > 2 ||
+        (tonumber(split(".", var.nullplatform_base_helm_version)[0]) == 2 && tonumber(split(".", var.nullplatform_base_helm_version)[1]) >= 47),
+        false
+      )
+    )
+    error_message = "gateway_in_cluster_ports needs nullplatform_base_helm_version 2.47.0 or later; older base charts ignore it and create no in-cluster listeners."
   }
 }

@@ -2,27 +2,27 @@
 
 ## Description
 
-Configures a GKE cluster provider in Nullplatform by creating a nullplatform_provider_config resource with gateway, traffic manager, resource management, security, and naming settings
+Configures a GKE cluster provider configuration in Nullplatform by creating a nullplatform_provider_config resource with gateway, traffic manager, resource management, security, and naming settings
 
 ## Architecture
 
-The module constructs a set of locals that merge gateway configuration (public/private names, namespace, additional gateways), resource management ratios, security settings, traffic manager version, and naming strategy into a single attributes map. A single nullplatform_provider_config resource of type 'gke-configuration' is created using the NRN, optional dimensions, and the JSON-encoded attributes map. Input variables flow through locals that filter out empty/null values before being encoded, ensuring only explicitly set options are included in the provider configuration payload.
+The module constructs a structured attributes map from input variables using locals, merging gateway configuration (public/private names, namespace, additional gateways), traffic manager settings, resource management ratios, security options, and naming strategy into a single JSON-encoded payload. A single nullplatform_provider_config resource of type 'gke-configuration' is created, binding the NRN identifier to the encoded attributes and optional dimensions. Input variables flow through locals that filter empty/null values before encoding, ensuring only explicitly set options are included in the provider configuration payload.
 
 ## Features
 
-- Creates a nullplatform_provider_config resource to register GKE cluster settings with the Nullplatform control plane
-- Configures public and private gateway names with optional namespace and additional gateway attachments for HTTPRoute binding
-- Pins traffic manager sidecar container to an explicit version tag, rejecting moving references like 'latest' or 'main'
-- Supports nginx or istio traffic proxy selection for HTTP metrics collection on scopes
-- Configures Kubernetes object naming strategy with ids, qualified, or custom pattern modes
-- Applies resource management tuning via memory/CPU ratio, request-to-limit ratio, and max milicores limits
-- Supports dynamic Kubernetes object modification via configurable object_modifiers selectors and actions
+- Creates a nullplatform_provider_config resource of type gke-configuration binding a GKE cluster to Nullplatform
+- Configures public and private Kubernetes Gateway API gateway references with optional namespace override
+- Supports additional public and private gateways for multi-gateway HTTPRoute attachment
+- Configures traffic manager sidecar version pinning with nginx or istio proxy source selection
+- Sets Kubernetes resource management ratios including memory/CPU ratio, request-to-limit ratios, and max milicores
+- Applies flexible Kubernetes object naming strategies (ids, qualified, or custom patterns) for deployments and scopes
+- Supports dynamic Kubernetes object modifiers and optional image pull secrets with service account configuration
 
 ## Basic Usage
 
 ```hcl
 module "gke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.35.0"
 
   cluster_name            = "your-cluster-name"
   location                = "your-location"
@@ -32,31 +32,59 @@ module "gke" {
 }
 ```
 
-### Usage with Public Gateway (regex-validated name)
+### Usage with Public Gateway (DNS Subdomain Name)
 
 ```hcl
 module "gke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.35.0"
 
   cluster_name            = "your-cluster-name"
   location                = "your-location"
   nrn                     = "your-nrn"
-  public_gateway_name     = "public_gateway_name"
+  public_gateway_name     = "^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$"
   traffic_manager_version = "your-traffic-manager-version"
 }
 ```
 
-### Usage with Traffic Manager Pinned Version
+### Usage with Traffic Manager Fixed Version
 
 ```hcl
 module "gke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.35.0"
 
   cluster_name            = "your-cluster-name"
   location                = "your-location"
   nrn                     = "your-nrn"
   public_gateway_name     = "your-public-gateway-name"
-  traffic_manager_version = "traffic_manager_version"
+  traffic_manager_version = "latest"
+}
+```
+
+### Usage with Traffic Manager Fixed Version
+
+```hcl
+module "gke" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.35.0"
+
+  cluster_name            = "your-cluster-name"
+  location                = "your-location"
+  nrn                     = "your-nrn"
+  public_gateway_name     = "your-public-gateway-name"
+  traffic_manager_version = "main"
+}
+```
+
+### Usage with Traffic Manager Fixed Version
+
+```hcl
+module "gke" {
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/gke?ref=v9.35.0"
+
+  cluster_name            = "your-cluster-name"
+  location                = "your-location"
+  nrn                     = "your-nrn"
+  public_gateway_name     = "your-public-gateway-name"
+  traffic_manager_version = "master"
 }
 ```
 
@@ -120,16 +148,16 @@ resource "example_resource" "this" {
 <!-- BEGIN_AI_METADATA
 {
   "name": "gke",
-  "description": "Configures a GKE cluster provider in Nullplatform by creating a nullplatform_provider_config resource with gateway, traffic manager, resource management, security, and naming settings",
-  "architecture": "The module constructs a set of locals that merge gateway configuration (public/private names, namespace, additional gateways), resource management ratios, security settings, traffic manager version, and naming strategy into a single attributes map. A single nullplatform_provider_config resource of type 'gke-configuration' is created using the NRN, optional dimensions, and the JSON-encoded attributes map. Input variables flow through locals that filter out empty/null values before being encoded, ensuring only explicitly set options are included in the provider configuration payload.",
+  "description": "Configures a GKE cluster provider configuration in Nullplatform by creating a nullplatform_provider_config resource with gateway, traffic manager, resource management, security, and naming settings",
+  "architecture": "The module constructs a structured attributes map from input variables using locals, merging gateway configuration (public/private names, namespace, additional gateways), traffic manager settings, resource management ratios, security options, and naming strategy into a single JSON-encoded payload. A single nullplatform_provider_config resource of type 'gke-configuration' is created, binding the NRN identifier to the encoded attributes and optional dimensions. Input variables flow through locals that filter empty/null values before encoding, ensuring only explicitly set options are included in the provider configuration payload.",
   "features": [
-    "Creates a nullplatform_provider_config resource to register GKE cluster settings with the Nullplatform control plane",
-    "Configures public and private gateway names with optional namespace and additional gateway attachments for HTTPRoute binding",
-    "Pins traffic manager sidecar container to an explicit version tag, rejecting moving references like 'latest' or 'main'",
-    "Supports nginx or istio traffic proxy selection for HTTP metrics collection on scopes",
-    "Configures Kubernetes object naming strategy with ids, qualified, or custom pattern modes",
-    "Applies resource management tuning via memory/CPU ratio, request-to-limit ratio, and max milicores limits",
-    "Supports dynamic Kubernetes object modification via configurable object_modifiers selectors and actions"
+    "Creates a nullplatform_provider_config resource of type gke-configuration binding a GKE cluster to Nullplatform",
+    "Configures public and private Kubernetes Gateway API gateway references with optional namespace override",
+    "Supports additional public and private gateways for multi-gateway HTTPRoute attachment",
+    "Configures traffic manager sidecar version pinning with nginx or istio proxy source selection",
+    "Sets Kubernetes resource management ratios including memory/CPU ratio, request-to-limit ratios, and max milicores",
+    "Applies flexible Kubernetes object naming strategies (ids, qualified, or custom patterns) for deployments and scopes",
+    "Supports dynamic Kubernetes object modifiers and optional image pull secrets with service account configuration"
   ],
   "inputs": [
     {
@@ -178,8 +206,8 @@ resource "example_resource" "this" {
       "required": false
     },
     {
-      "name": "service_to_service_enabled",
-      "description": "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default",
+      "name": "traffic_proxy",
+      "description": "Source of the scopes' HTTP metrics: 'nginx' (traffic manager sidecar) or 'istio' (no sidecar, needs the gateway access logs on and a scopes version later than 1.23.1). Applies on each scope's next deployment. Null leaves it unset, so the agent's TRAFFIC_PROXY applies",
       "required": false
     },
     {
@@ -205,6 +233,11 @@ resource "example_resource" "this" {
     {
       "name": "namespace_application_default",
       "description": "Default Kubernetes namespace for applications. Accepts a pattern the k8s scope renders per scope, e.g. {.namespace.slug} for one Kubernetes namespace per nullplatform namespace",
+      "required": false
+    },
+    {
+      "name": "service_to_service_enabled",
+      "description": "Enable communication through cluster-local URLs. Each scope gets a URL like http://my-app-my-scope.nullplatform.svc.cluster.local:8080 that other apps in the same cluster can call without leaving it. Off by default",
       "required": false
     },
     {
@@ -244,6 +277,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "9161122829bef8a0ee06f147183ffe50"
+  "hash": "589a365c72d47e7eed74ed448caa98a8"
 }
 END_AI_METADATA -->

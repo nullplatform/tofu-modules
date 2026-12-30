@@ -1,7 +1,7 @@
 # Global settings
 global:
   installGatewayV2Crd: true
-  gatewayApiCrdRef: "v1.5.1"
+  gatewayApiCrdRef: "v1.6.0"
   # Kubernetes provider (options: "oke", "gke", "eks", "aks", "aro")
   provider: "eks"
   # AWS region (applicable for EKS provider)

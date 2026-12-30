@@ -3,7 +3,7 @@
 ###############################################################################
 
 variable "istio_base_version" {
-  # example: 1.30.7
+  # example: 1.31.6
   description = "No default: every install pins this deliberately — see VERSIONS.md. Helm chart version for the istio-base component"
   type        = string
 
@@ -14,7 +14,7 @@ variable "istio_base_version" {
 }
 
 variable "istiod_version" {
-  # example: 1.30.7
+  # example: 1.31.6
   description = "No default: every install pins this deliberately — see VERSIONS.md. Helm chart version for istiod (Istio control plane)"
   type        = string
 

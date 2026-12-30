@@ -21,7 +21,7 @@ The module creates a single nullplatform_provider_config resource of type 'oke' 
 
 ```hcl
 module "oke" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/oke?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/container_orchestration/oke?ref=v9.35.0"
 
   cluster_name = "your-cluster-name"
   nrn          = "your-nrn"
@@ -151,6 +151,6 @@ resource "example_resource" "this" {
     }
   ],
   "outputs": [],
-  "hash": "4b2b40a35a7b8ab379b3ceaf7c47cabb"
+  "hash": "6cee50752512b4c395a148f39e2e416d"
 }
 END_AI_METADATA -->

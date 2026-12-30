@@ -171,7 +171,7 @@ jobs:
             echo "::warning::check-versions-upstream.sh could not read some upstreams; VERSIONS.md left unchanged. Re-run this job to refresh it"
           fi
           if [ "$rc" -eq 3 ]; then
-            echo "::warning::VERSIONS.md's Ready-to-paste block sets a variable its module does not declare; table left unchanged"
+            echo "::warning::VERSIONS.md has an unmapped row or a Ready-to-paste variable its module does not declare; table left unchanged"
           elif [ "$rc" -gt 1 ]; then
             echo "::warning::check-versions-upstream.sh did not run (exit $rc); VERSIONS.md left unchanged"
           fi

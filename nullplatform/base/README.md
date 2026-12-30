@@ -22,7 +22,7 @@ The module creates two kubernetes_namespace_v1 resources (nullplatform-tools and
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "your-k8s-provider"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -34,7 +34,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "eks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -46,7 +46,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "gke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -58,7 +58,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "aks"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -70,7 +70,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "oke"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -82,7 +82,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "aro"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -94,7 +94,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.33.2"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "generic"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -106,7 +106,7 @@ module "base" {
 
 ```hcl
 module "base" {
-  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.32.0"
+  source = "git::https://github.com/nullplatform/tofu-modules.git//nullplatform/base?ref=v9.35.0"
 
   k8s_provider                   = "your-k8s-provider"
   logging_controller_image_tag   = "your-logging-controller-image-tag"
@@ -119,7 +119,7 @@ module "base" {
 Prerequisites:
 
 - Istio >= 1.22.
-- Gateway API CRDs >= v1.2. The default `gateway_api_crd_ref` (v1.5.1) needs Kubernetes >= 1.31.
+- Gateway API CRDs >= v1.2 (the default `gateway_api_crd_ref` installs v1.6.0).
 - Kubernetes >= 1.30 for the route policies; on older clusters set `gateway_in_cluster_route_ownership = false` and keep `gateway_route_attachment_enforcement` at `Warn`.
 - `gateway_in_cluster_mtls = true` requires Istio mTLS on those listeners: only apps with an Istio sidecar can call them.
 - Each in-cluster port is a listener on the private gateway. If its Service is a load balancer (`useClusterIP: false`), restrict those ports with its security groups / NSGs / firewall rules.
@@ -182,13 +182,13 @@ resource "example_resource" "this" {
 | <a name="input_dynatrace_metrics_enabled"></a> [dynatrace\_metrics\_enabled](#input\_dynatrace\_metrics\_enabled) | Enable metrics forwarding to Dynatrace. Set to false to send only logs. | `bool` | `true` | no |
 | <a name="input_exporter_prometheus_port"></a> [exporter\_prometheus\_port](#input\_exporter\_prometheus\_port) | Port Number to Prometheus exporter. | `string` | `"2021"` | no |
 | <a name="input_gateway_additional"></a> [gateway\_additional](#input\_gateway\_additional) | Extra gateways the base chart creates in the gateway namespace besides the internal (gateway-private) and public<br/>ones. Each gets the same Gateway, 80->443 redirect HTTPRoute, HPA and PDB. Scopes attach their routes to them<br/>through additional\_private\_gateways / additional\_public\_gateways in nullplatform/container\_orchestration.<br/>Only name is required. load\_balancer\_type defaults to "internal"; the TLS secret follows it (wildcard-tls-internal<br/>for internal, wildcard-tls for external) unless tls\_secret\_name is set. aws.name, the load balancer's name in AWS,<br/>defaults to name: changing it on an existing gateway replaces its load balancer, address and DNS name.<br/>Requires nullplatform\_base\_helm\_version >= 2.46.0; older charts ignore the list. | <pre>list(object({<br/>    name               = string<br/>    enabled            = optional(bool, true)<br/>    load_balancer_type = optional(string, "internal")<br/>    tls_secret_name    = optional(string, "")<br/>    addresses = optional(list(object({<br/>      type  = optional(string, "IPAddress")<br/>      value = string<br/>    })), [])<br/>    autoscaling = optional(object({<br/>      min_replicas = optional(number, 2)<br/>      max_replicas = optional(number, 10)<br/>    }), {})<br/>    aws = optional(object({<br/>      name              = optional(string)<br/>      security_group_id = optional(string, "")<br/>      dns_name          = optional(string, "")<br/>    }), {})<br/>    azure = optional(object({<br/>      subnet = optional(string, "")<br/>      nsg_id = optional(string, "")<br/>    }), {})<br/>    gcp = optional(object({<br/>      firewall_name = optional(string, "")<br/>    }), {})<br/>    oci = optional(object({<br/>      subnet                        = optional(string, "")<br/>      security_list_management_mode = optional(string, "")<br/>      network_security_group_ids    = optional(string, "")<br/>    }), {})<br/>  }))</pre> | `[]` | no |
-| <a name="input_gateway_api_crd_ref"></a> [gateway\_api\_crd\_ref](#input\_gateway\_api\_crd\_ref) | Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install\_gateway\_v2\_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod. | `string` | `"v1.5.1"` | no |
+| <a name="input_gateway_api_crd_ref"></a> [gateway\_api\_crd\_ref](#input\_gateway\_api\_crd\_ref) | Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install\_gateway\_v2\_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod. | `string` | `"v1.6.0"` | no |
 | <a name="input_gateway_api_crds_install"></a> [gateway\_api\_crds\_install](#input\_gateway\_api\_crds\_install) | Install Gateway API CRDs. | `bool` | `false` | no |
 | <a name="input_gateway_api_enabled"></a> [gateway\_api\_enabled](#input\_gateway\_api\_enabled) | Enable the Gateway API. | `bool` | `false` | no |
 | <a name="input_gateway_enabled"></a> [gateway\_enabled](#input\_gateway\_enabled) | Enable the HTTP gateway. | `bool` | `false` | no |
-| <a name="input_gateway_in_cluster_mtls"></a> [gateway\_in\_cluster\_mtls](#input\_gateway\_in\_cluster\_mtls) | Require Istio mTLS from the app to the in-cluster listeners. Apps without an Istio sidecar can no longer call cluster-local URLs. Applies to every scope on the private gateway. Requires nullplatform\_base\_helm\_version &gt;= 2.48.0. | `bool` | `false` | no |
-| <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-&lt;port&gt;, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
-| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes &gt;= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 to set it to false. | `bool` | `true` | no |
+| <a name="input_gateway_in_cluster_mtls"></a> [gateway\_in\_cluster\_mtls](#input\_gateway\_in\_cluster\_mtls) | Require Istio mTLS from the app to the in-cluster listeners. Apps without an Istio sidecar can no longer call cluster-local URLs. Applies to every scope on the private gateway. Requires nullplatform\_base\_helm\_version >= 2.48.0. | `bool` | `false` | no |
+| <a name="input_gateway_in_cluster_ports"></a> [gateway\_in\_cluster\_ports](#input\_gateway\_in\_cluster\_ports) | Ports of the in-cluster HTTP listeners (in-cluster-<port>, *.svc.cluster.local) on the private gateway, for service-to-service traffic between k8s scopes. Must cover every HTTP port the apps expose. Requires a nullplatform-base chart with gateway.inCluster support. | `list(number)` | <pre>[<br/>  8080<br/>]</pre> | no |
+| <a name="input_gateway_in_cluster_route_ownership"></a> [gateway\_in\_cluster\_route\_ownership](#input\_gateway\_in\_cluster\_route\_ownership) | Deny routes on the private gateway that take another namespace's *.svc.cluster.local hostnames. Needs Kubernetes >= 1.30 (ValidatingAdmissionPolicy); set false on older clusters. Requires nullplatform\_base\_helm\_version >= 2.47.0 to set it to false. | `bool` | `true` | no |
 | <a name="input_gateway_internal_aws_name"></a> [gateway\_internal\_aws\_name](#input\_gateway\_internal\_aws\_name) | Name of private gateway in AWS. | `string` | `"k8s-nullplatform-internal"` | no |
 | <a name="input_gateway_internal_enabled"></a> [gateway\_internal\_enabled](#input\_gateway\_internal\_enabled) | Enable the internal (private) gateway. | `bool` | `true` | no |
 | <a name="input_gateway_private_aws_dns_name"></a> [gateway\_private\_aws\_dns\_name](#input\_gateway\_private\_aws\_dns\_name) | n/a | `string` | `""` | no |
@@ -208,8 +208,9 @@ resource "example_resource" "this" {
 | <a name="input_gateway_public_name"></a> [gateway\_public\_name](#input\_gateway\_public\_name) | Name of the public Gateway resource created by the chart. Must match the gateway name the nullplatform agent resolves from container-orchestration.gateway.public\_name (e.g. 'internet-facing' on AKS), otherwise HTTPRoutes are created with an unresolvable parentRef. Defaults to 'gateway-public' for backward compatibility: changing it on an existing install recreates the Gateway and orphans every HTTPRoute referencing the old name, causing a traffic outage until routes are regenerated. | `string` | `"gateway-public"` | no |
 | <a name="input_gateway_public_oci_security_list_management_mode"></a> [gateway\_public\_oci\_security\_list\_management\_mode](#input\_gateway\_public\_oci\_security\_list\_management\_mode) | OCI Load Balancer security list management mode for the public gateway. Options: 'All' (recommended - auto-manages security lists), 'Frontend' (only frontend rules), 'None' (manual management). | `string` | `"All"` | no |
 | <a name="input_gateway_public_oci_subnet"></a> [gateway\_public\_oci\_subnet](#input\_gateway\_public\_oci\_subnet) | OCI subnet OCID for the public gateway load balancer (sets service.beta.kubernetes.io/oci-load-balancer-subnet1). | `string` | `""` | no |
-| <a name="input_gateway_route_attachment_allowed_users"></a> [gateway\_route\_attachment\_allowed\_users](#input\_gateway\_route\_attachment\_allowed\_users) | Users allowed to attach routes to the platform gateways besides the agent's ServiceAccount, e.g. system:serviceaccount:&lt;ns&gt;:&lt;sa&gt; of workers that create routes (scopes, exposers). | `list(string)` | `[]` | no |
-| <a name="input_gateway_route_attachment_enforcement"></a> [gateway\_route\_attachment\_enforcement](#input\_gateway\_route\_attachment\_enforcement) | What happens when a user other than the agent (or gateway\_route\_attachment\_allowed\_users) attaches a route to the platform gateways: Warn, Deny (needs Kubernetes &gt;= 1.30) or Disabled. Requires nullplatform\_base\_helm\_version &gt;= 2.47.0 for anything but Warn. | `string` | `"Warn"` | no |
+| <a name="input_gateway_route_attachment_allowed_users"></a> [gateway\_route\_attachment\_allowed\_users](#input\_gateway\_route\_attachment\_allowed\_users) | Users that are not ServiceAccounts allowed to attach routes to the platform gateways (see gateway\_route\_attachment\_service\_accounts). | `list(string)` | `[]` | no |
+| <a name="input_gateway_route_attachment_enforcement"></a> [gateway\_route\_attachment\_enforcement](#input\_gateway\_route\_attachment\_enforcement) | What happens when a user not in gateway\_route\_attachment\_service\_accounts or gateway\_route\_attachment\_allowed\_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform\_base\_helm\_version >= 2.47.0 for anything but Warn. | `string` | `"Warn"` | no |
+| <a name="input_gateway_route_attachment_service_accounts"></a> [gateway\_route\_attachment\_service\_accounts](#input\_gateway\_route\_attachment\_service\_accounts) | ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform\_base\_helm\_version >= 2.47.0 to change it. | <pre>list(object({<br/>    name      = string<br/>    namespace = optional(string)<br/>  }))</pre> | <pre>[<br/>  {<br/>    "name": "nullplatform-agent"<br/>  }<br/>]</pre> | no |
 | <a name="input_gateway_use_cluster_ip"></a> [gateway\_use\_cluster\_ip](#input\_gateway\_use\_cluster\_ip) | n/a | `bool` | `false` | no |
 | <a name="input_gateways_enabled"></a> [gateways\_enabled](#input\_gateways\_enabled) | Enable gateway resources (Helm chart). | `bool` | `true` | no |
 | <a name="input_gelf_enabled"></a> [gelf\_enabled](#input\_gelf\_enabled) | Enable GELF output. | `bool` | `false` | no |
@@ -334,7 +335,7 @@ resource "example_resource" "this" {
     },
     {
       "name": "gateway_api_crd_ref",
-      "description": "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.5.1) matches what Istio 1.30 documents installing; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod.",
+      "description": "Git ref (tag or commit) of kubernetes-sigs/gateway-api to install when install_gateway_v2_crd is true. Ignored on chart versions older than the one that introduced global.gatewayApiCrdRef. Default (v1.6.0) matches what Istio 1.31 builds against; re-check istio.io's version-pinned docs when bumping Istio. Istio 1.30's own release notes warn that upgrading without also upgrading these CRDs leaves TLSRoute/ReferenceGrant invisible to istiod.",
       "required": false
     },
     {
@@ -403,13 +404,18 @@ resource "example_resource" "this" {
       "required": false
     },
     {
+      "name": "gateway_route_attachment_service_accounts",
+      "description": "ServiceAccounts allowed to attach routes to the platform gateways: the agent's and those of workers that create routes (scopes, exposers). namespace defaults to var.namespace. Requires nullplatform_base_helm_version >= 2.47.0 to change it.",
+      "required": false
+    },
+    {
       "name": "gateway_route_attachment_allowed_users",
-      "description": "Users allowed to attach routes to the platform gateways besides the agent's ServiceAccount, e.g. system:serviceaccount:<ns>:<sa> of workers that create routes (scopes, exposers).",
+      "description": "Users that are not ServiceAccounts allowed to attach routes to the platform gateways (see gateway_route_attachment_service_accounts).",
       "required": false
     },
     {
       "name": "gateway_route_attachment_enforcement",
-      "description": "What happens when a user other than the agent (or gateway_route_attachment_allowed_users) attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn.",
+      "description": "What happens when a user not in gateway_route_attachment_service_accounts or gateway_route_attachment_allowed_users attaches a route to the platform gateways: Warn, Deny (needs Kubernetes >= 1.30) or Disabled. Requires nullplatform_base_helm_version >= 2.47.0 for anything but Warn.",
       "required": false
     },
     {
@@ -727,6 +733,6 @@ resource "example_resource" "this" {
     "public_gateway_firewall_name",
     "private_gateway_firewall_name"
   ],
-  "hash": "8db03593223667f51bc94e942d29e515"
+  "hash": "b7ac3d252c409e9b4b8bc6dcd65e8785"
 }
 END_AI_METADATA -->

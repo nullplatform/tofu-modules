@@ -11,12 +11,12 @@ variables {
 # Gateway API CRD ref
 ############################################
 
-run "gateway_api_crd_ref_defaults_to_istio_1_30_ref" {
+run "gateway_api_crd_ref_defaults_to_istio_1_31_ref" {
   command = plan
 
   assert {
-    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.5.1\"")
-    error_message = "gatewayApiCrdRef should default to v1.5.1, matching Istio 1.30"
+    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.6.0\"")
+    error_message = "gatewayApiCrdRef should default to v1.6.0, matching Istio 1.31"
   }
 }
 
@@ -24,11 +24,11 @@ run "gateway_api_crd_ref_override" {
   command = plan
 
   variables {
-    gateway_api_crd_ref = "v1.6.0"
+    gateway_api_crd_ref = "v1.6.1"
   }
 
   assert {
-    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.6.0\"")
+    condition     = strcontains(output.rendered_values, "gatewayApiCrdRef: \"v1.6.1\"")
     error_message = "gatewayApiCrdRef should reflect the overridden ref"
   }
 }
@@ -471,7 +471,8 @@ run "in_cluster_gateway_ports" {
   command = plan
 
   variables {
-    gateway_in_cluster_ports = [80, 8080]
+    nullplatform_base_helm_version = "2.47.0"
+    gateway_in_cluster_ports       = [80, 8080]
   }
 
   assert {
@@ -785,18 +786,22 @@ run "route_attachment_deny_with_extra_users" {
   command = plan
 
   variables {
-    nullplatform_base_helm_version         = "2.47.0"
-    gateway_route_attachment_enforcement   = "Deny"
-    gateway_route_attachment_allowed_users = ["system:serviceaccount:nullplatform:scope-worker"]
+    nullplatform_base_helm_version       = "2.47.0"
+    gateway_route_attachment_enforcement = "Deny"
+    gateway_route_attachment_service_accounts = [
+      { name = "np-agent" },
+      { name = "scope-worker", namespace = "nullplatform" },
+    ]
+    gateway_route_attachment_allowed_users = ["ci-deployer"]
     gateway_in_cluster_route_ownership     = false
   }
 
   assert {
     condition = yamldecode(output.rendered_values).gateway.routeAttachment == {
       enforcement  = "Deny"
-      allowedUsers = ["system:serviceaccount:nullplatform-tools:nullplatform-agent", "system:serviceaccount:nullplatform:scope-worker"]
+      allowedUsers = ["system:serviceaccount:nullplatform-tools:np-agent", "system:serviceaccount:nullplatform:scope-worker", "ci-deployer"]
     } && yamldecode(output.rendered_values).gateway.inCluster.routeOwnership == false
-    error_message = "Deny should keep the agent first and add the extra users; routeOwnership should render false"
+    error_message = "Deny should list the ServiceAccounts (namespace defaulting to var.namespace) and then the extra users; routeOwnership should render false"
   }
 }
 
@@ -831,4 +836,39 @@ run "route_ownership_off_rejects_old_chart" {
   }
 
   expect_failures = [var.gateway_in_cluster_route_ownership]
+}
+
+run "route_attachment_service_accounts_reject_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version            = "2.46.0"
+    gateway_route_attachment_service_accounts = [{ name = "np-agent" }]
+  }
+
+  expect_failures = [var.gateway_route_attachment_enforcement]
+}
+
+run "in_cluster_ports_warn_on_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+    gateway_in_cluster_ports       = [80, 8080]
+  }
+
+  expect_failures = [check.gateway_in_cluster_ports_need_chart_2_47]
+}
+
+run "in_cluster_ports_default_does_not_warn_on_old_chart" {
+  command = plan
+
+  variables {
+    nullplatform_base_helm_version = "2.46.0"
+  }
+
+  assert {
+    condition     = yamldecode(output.rendered_values).gateway.inCluster.ports == [8080]
+    error_message = "the default ports should plan without warnings on any chart"
+  }
 }
